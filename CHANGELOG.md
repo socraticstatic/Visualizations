@@ -14,6 +14,8 @@ The version here is also exported from code as `PALETTE_VERSION`.
 - **Footer and post-navigation links have focus rings and tap targets.** The footer links on the builder and the notes, the "All notes" and "Open the builder" links at the end of a post, and the "Note not found" link had no visible focus state and 16px-tall hit areas.
 - **Smooth scrolling respects reduced motion.** `html { scroll-behavior: smooth }` applied to everyone, so the skip link and fragment links animated even with `prefers-reduced-motion: reduce`. It now sits inside `prefers-reduced-motion: no-preference`, matching the JS scroll calls.
 
+- **One brand mark on every page.** The notes' header still drew the old three-bar tile from the anchor tokens after the builder switched to the rendered mark, so the logo changed between the builder and the notes. The notes now use `brand/mark-96.png`, and `brandMark.test.ts` guards both bars. The builder's "Why this exists" link centers its label inside the 44px touch target like its neighbours.
+
 ### Added
 - `theme-color` meta for light and dark, set to the page background, so mobile browser chrome matches the page.
 - **Charts have a text alternative.** Every ECharts instance on the site was an unlabelled canvas. The site's `EChart` wrapper now turns on ECharts' `aria` description (chart type, series names and sample values) unless an option sets `aria` itself, and gives the container `role="img"` so screen readers use it as the chart's name. The published `chart-color-system` package is unchanged.

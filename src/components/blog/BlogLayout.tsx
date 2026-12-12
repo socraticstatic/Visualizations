@@ -71,14 +71,17 @@ export function BlogLayout({ children }: { children: React.ReactNode }) {
             to="/"
             className="tap-target flex min-w-0 items-center gap-2 rounded-md text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
           >
-            <span
-              className="flex h-6 w-6 shrink-0 items-end justify-center gap-0.5 rounded bg-primary p-1"
+            {/* The same brand mark the builder's bar and the browser tab use.
+                This was still the old three-bar tile, so a reader moving
+                between the builder and the notes saw the logo change. */}
+            <img
+              src={`${import.meta.env.BASE_URL}brand/mark-96.png`}
+              alt=""
+              width={24}
+              height={24}
+              className="h-6 w-6 shrink-0 rounded"
               aria-hidden
-            >
-              <span className="w-1 rounded-sm" style={{ height: "45%", background: "hsl(var(--chart-cat-anchor-1))" }} />
-              <span className="w-1 rounded-sm" style={{ height: "100%", background: "hsl(var(--chart-cat-anchor-2))" }} />
-              <span className="w-1 rounded-sm" style={{ height: "70%", background: "hsl(var(--chart-cat-anchor-3))" }} />
-            </span>
+            />
             <span className="truncate">
               <span className="hidden sm:inline">Micah's Chart System</span>
               <span className="sm:hidden">Chart System</span>

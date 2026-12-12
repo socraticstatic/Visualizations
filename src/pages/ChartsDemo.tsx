@@ -1395,7 +1395,7 @@ const ChartsDemo = () => {
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <Link
               to="/blog/palette-contrast-benchmark"
-              className="tap-target hidden rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-chart-grid/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus sm:inline-block"
+              className="tap-target hidden rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-chart-grid/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus sm:inline-flex sm:items-center"
               title="The finding this tool exists to fix"
             >
               Why this exists
