@@ -1392,8 +1392,8 @@ const ChartsDemo = () => {
       </a>
       {/* One 48px bar carries global actions AND section nav. Two stacked
           sticky rows would eat 100px of every screen forever. */}
-      {/* role="banner", not <header>: masthead.test.ts reads the first
-          <header> in this file as the masthead. */}
+      {/* role="banner" on a div, not a header element: masthead.test.ts
+          reads the first header element in this file as the masthead. */}
       <div role="banner" className="sticky top-0 z-40 border-b border-chart-grid bg-[hsl(var(--page-bg)/0.92)] backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1 px-6 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0">
           {/* The brand mark, same file the browser tab uses. This used to be
