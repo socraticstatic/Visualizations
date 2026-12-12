@@ -8,6 +8,9 @@ The version here is also exported from code as `PALETTE_VERSION`.
 
 ## [Unreleased]
 
+### Fixed
+- **The coach tour no longer blocks the page it describes.** Its full-viewport layer took every click, so the control a step pointed at could not be tried while the tour was open. The layer is now `pointer-events-none`; only the tip takes input. The tip takes focus when the tour opens, Escape closes it, and focus returns to what had it before. The tip fits a 360px phone (width is `min(360px, 100vw - 32px)`) and flips above its anchor rather than falling below the fold. Back, Next and Skip meet the 24px target floor (44px on touch), and Skip's accessible name now matches its visible label.
+
 ## [0.8.1] - 2026-11-17
 
 ### Fixed
