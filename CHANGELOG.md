@@ -16,6 +16,7 @@ The version here is also exported from code as `PALETTE_VERSION`.
 
 ### Added
 - `theme-color` meta for light and dark, set to the page background, so mobile browser chrome matches the page.
+- **Charts have a text alternative.** Every ECharts instance on the site was an unlabelled canvas. The site's `EChart` wrapper now turns on ECharts' `aria` description (chart type, series names and sample values) unless an option sets `aria` itself, and gives the container `role="img"` so screen readers use it as the chart's name. The published `chart-color-system` package is unchanged.
 
 ## [0.8.1] - 2026-11-17
 

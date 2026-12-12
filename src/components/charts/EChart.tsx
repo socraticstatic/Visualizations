@@ -26,7 +26,15 @@ const EChartInner = ({
   // intermediate colors). lazyUpdate=true lets ECharts coalesce repeated
   // setOption calls within the same tick — important when many EChart
   // instances re-render together (vision matrix, compare mode).
-  const opts = useMemo(() => option, [option]);
+  //
+  // aria.enabled has ECharts write a generated description (chart type,
+  // series names, a sample of values) into the container's aria-label, so a
+  // screen reader gets more than an unlabelled canvas. Site-only: this
+  // wrapper is not part of the published chart-color-system package.
+  const opts = useMemo(
+    () => ("aria" in option ? option : { ...option, aria: { enabled: true } }),
+    [option],
+  );
 
   // echarts-for-react only resizes on window.resize, not on *container* resize.
   // When a parent grid/flex cell changes width without a window event (sticky
@@ -41,6 +49,10 @@ const EChartInner = ({
     onReady?.(chart);
 
     const dom = chart.getDom();
+    // aria-label on a plain <div> is ignored by most screen readers (generic
+    // elements are not named). role="img" makes the generated description
+    // the element's name and hides the canvas internals.
+    dom?.setAttribute("role", "img");
     const target = dom?.parentElement ?? dom;
     if (target && typeof ResizeObserver !== "undefined") {
       observerRef.current?.disconnect();
