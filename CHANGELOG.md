@@ -15,6 +15,7 @@ The version here is also exported from code as `PALETTE_VERSION`.
 - **Smooth scrolling respects reduced motion.** `html { scroll-behavior: smooth }` applied to everyone, so the skip link and fragment links animated even with `prefers-reduced-motion: reduce`. It now sits inside `prefers-reduced-motion: no-preference`, matching the JS scroll calls.
 
 - **One brand mark on every page.** The notes' header still drew the old three-bar tile from the anchor tokens after the builder switched to the rendered mark, so the logo changed between the builder and the notes. The notes now use `brand/mark-96.png`, and `brandMark.test.ts` guards both bars. The builder's "Why this exists" link centers its label inside the 44px touch target like its neighbours.
+- **The export dialog behaves like a dialog.** It declared `aria-modal` but had no focus trap, no Escape and no focus restore, so Tab walked into the page behind the overlay. It now uses Radix Dialog, as the Reference drawer does. The format tabs follow the tab pattern (arrow keys, Home, End, one tab stop, a labelled tabpanel), "Copied" is announced, the controls meet the target-size floor and show a focus ring, and the dialog keeps a 16px margin on a phone.
 
 ### Added
 - `theme-color` meta for light and dark, set to the page background, so mobile browser chrome matches the page.
