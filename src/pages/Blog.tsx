@@ -8,7 +8,7 @@ import { SITE_NAME, useDocumentTitle } from "@/hooks/use-document-title";
  * same under a thumb as under a cursor.
  */
 export default function Blog() {
-  useDocumentTitle(`Notes — ${SITE_NAME}`);
+  useDocumentTitle(`Notes · ${SITE_NAME}`);
   return (
     <BlogLayout>
       <Prose>

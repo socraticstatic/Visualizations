@@ -14,7 +14,7 @@ export default function BlogPost() {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  useDocumentTitle(post ? `${post.title} · ${SITE_NAME}` : `Not found — ${SITE_NAME}`);
+  useDocumentTitle(post ? `${post.title} · ${SITE_NAME}` : `Not found · ${SITE_NAME}`);
 
   if (!post) {
     return (

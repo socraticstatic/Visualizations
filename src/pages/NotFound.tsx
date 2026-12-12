@@ -4,7 +4,7 @@ import { SITE_NAME, useDocumentTitle } from "@/hooks/use-document-title";
 
 const NotFound = () => {
   const location = useLocation();
-  useDocumentTitle(`Not found — ${SITE_NAME}`);
+  useDocumentTitle(`Not found · ${SITE_NAME}`);
 
   useEffect(() => {
     console.error("404 Error: User attempted to access non-existent route:", location.pathname);
