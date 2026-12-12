@@ -59,7 +59,7 @@ export function VisionPreviewToggle({
               onClick={() => onChange(m.value)}
               title={`Preview as ${m.label} (${m.sub})`}
               className={
-                "rounded border px-1.5 py-1 text-center transition-colors " +
+                "min-w-0 rounded border px-1 py-1 text-center transition-colors sm:px-1.5 " +
                 (active
                   ? m.value === "normal"
                     ? "border-chart-positive/60 bg-chart-positive/15 text-chart-positive-text"
@@ -68,7 +68,9 @@ export function VisionPreviewToggle({
               }
             >
               <div className="text-[11px] font-semibold leading-tight">{m.label}</div>
-              <div className="text-[10px] uppercase tracking-wide opacity-70 leading-tight">
+              {/* Five across a phone leaves about 55px a chip: in wide capitals
+                  "baseline" and "grayscale" ran past their borders. */}
+              <div className="text-[10px] normal-case tracking-normal opacity-70 leading-tight sm:uppercase sm:tracking-wide">
                 {m.sub}
               </div>
             </button>
