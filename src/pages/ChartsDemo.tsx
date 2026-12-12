@@ -1378,6 +1378,14 @@ const ChartsDemo = () => {
           and screen reader users can step over it, as on the notes. */}
       <a
         href="#builder"
+        onClick={(e) => {
+          // ShareLink keeps the palette in location.hash; following the
+          // anchor would replace it and reset the builder. Move focus instead.
+          e.preventDefault();
+          const main = document.getElementById("builder");
+          main?.focus({ preventScroll: true });
+          main?.scrollIntoView({ block: "start" });
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-chart-surface focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-chart-focus"
       >
         Skip to the builder
@@ -1463,7 +1471,7 @@ const ChartsDemo = () => {
         </div>
       </div>
 
-      <main id="builder" tabIndex={-1} className="mx-auto max-w-[1600px] px-6 py-6 space-y-6 outline-none">
+      <main id="builder" tabIndex={-1} className="mx-auto max-w-[1600px] scroll-mt-20 px-6 py-6 space-y-6 outline-none">
         {/* Masthead. The title scrolls away, so it earns its space once.
 
             It was three same-weight paragraphs stacked 6px apart with the
