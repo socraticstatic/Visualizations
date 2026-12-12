@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Heart } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { PALETTE_VERSION } from "@/charts/version";
 
 /**
@@ -21,6 +21,30 @@ function useSystemTheme() {
 }
 
 /**
+ * After a router link (not on first load), start the reader at the top of the
+ * new page and put focus on <main>.
+ *
+ * A client-side route change loads nothing, so a screen reader announced
+ * nothing and keyboard focus stayed on a link that had just left the page;
+ * the next Tab started from the top of the document or from nowhere. The
+ * notes index also kept the scroll position of the post you came from.
+ */
+const loadPath = typeof window !== "undefined" ? window.location.pathname : "";
+let settled = false;
+function useFocusMainOnNavigate(ref: React.RefObject<HTMLElement | null>) {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    // The page the browser loaded is not a navigation: leave focus and
+    // scroll (including a #fragment jump) to the browser.
+    const initial = !settled && window.location.pathname === loadPath;
+    settled = true;
+    if (initial) return;
+    window.scrollTo(0, 0);
+    ref.current?.focus({ preventScroll: true });
+  }, [pathname, ref]);
+}
+
+/**
  * Shell for every blog route.
  *
  * The blog is a section of the chart system, not a separate property, so the
@@ -30,6 +54,8 @@ function useSystemTheme() {
  */
 export function BlogLayout({ children }: { children: React.ReactNode }) {
   useSystemTheme();
+  const mainRef = useRef<HTMLElement | null>(null);
+  useFocusMainOnNavigate(mainRef);
   return (
     <div className="min-h-dvh bg-[hsl(var(--page-bg))] text-foreground">
       <a
@@ -93,7 +119,9 @@ export function BlogLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main id="content">{children}</main>
+      <main id="content" ref={mainRef} tabIndex={-1} className="outline-none">
+        {children}
+      </main>
 
       <footer className="mt-16 border-t border-chart-grid">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-3 px-4 py-6 text-xs text-chart-muted-text sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -103,20 +131,20 @@ export function BlogLayout({ children }: { children: React.ReactNode }) {
               href="https://conscious-shell.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-foreground underline underline-offset-2 hover:text-primary"
+              className="rounded-sm text-foreground underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               Micah Boswell
             </a>
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <Link to="/" className="hover:text-foreground">
+            <Link to="/" className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus">
               Builder
             </Link>
             <a
               href="https://www.npmjs.com/package/chart-color-system"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-foreground"
+              className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               npm
             </a>
@@ -124,7 +152,7 @@ export function BlogLayout({ children }: { children: React.ReactNode }) {
               href="https://github.com/sponsors/socraticstatic"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-foreground transition-colors hover:bg-chart-grid/30"
+              className="tap-target inline-flex items-center gap-1.5 rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-foreground transition-colors hover:bg-chart-grid/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               <Heart className="h-3.5 w-3.5 text-chart-negative-text" aria-hidden />
               Sponsor this project
