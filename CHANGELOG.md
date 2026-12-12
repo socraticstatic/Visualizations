@@ -18,7 +18,8 @@ The version here is also exported from code as `PALETTE_VERSION`.
 - **The export dialog behaves like a dialog.** It declared `aria-modal` but had no focus trap, no Escape and no focus restore, so Tab walked into the page behind the overlay. It now uses Radix Dialog, as the Reference drawer does. The format tabs follow the tab pattern (arrow keys, Home, End, one tab stop, a labelled tabpanel), "Copied" is announced, the controls meet the target-size floor and show a focus ring, and the dialog keeps a 16px margin on a phone.
 
 ### Added
-- `theme-color` meta for light and dark, set to the page background, so mobile browser chrome matches the page.
+- `theme-color`
+- **An error state.** A render error anywhere in a route used to blank the whole page. `RouteErrorBoundary` now catches it and shows a short message with "Reload the page" and "Open the builder" (a full load, without a shared link's settings). It renders nothing until something fails, so prerendered pages hydrate unchanged, and it resets on the next route change. meta for light and dark, set to the page background, so mobile browser chrome matches the page.
 - **Charts have a text alternative.** Every ECharts instance on the site was an unlabelled canvas. The site's `EChart` wrapper now turns on ECharts' `aria` description (chart type, series names and sample values) unless an option sets `aria` itself, and gives the container `role="img"` so screen readers use it as the chart's name. The published `chart-color-system` package is unchanged.
 
 ## [0.8.1] - 2026-11-17

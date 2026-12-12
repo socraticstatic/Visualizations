@@ -7,6 +7,7 @@ import ChartsDemo from "./pages/ChartsDemo.tsx";
 import Blog from "./pages/Blog.tsx";
 import BlogPost from "./pages/BlogPost.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import { RouteErrorBoundary } from "./components/RouteErrorBoundary.tsx";
 
 const queryClient = new QueryClient();
 
@@ -50,7 +51,9 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => (
 const App = () => (
   <AppShell>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <AppRoutes />
+      <RouteErrorBoundary>
+        <AppRoutes />
+      </RouteErrorBoundary>
     </BrowserRouter>
   </AppShell>
 );
