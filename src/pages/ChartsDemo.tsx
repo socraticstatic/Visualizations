@@ -1374,9 +1374,19 @@ const ChartsDemo = () => {
   return (
     <div className="min-h-dvh bg-[hsl(var(--page-bg))] text-foreground">
       <VisionFilters />
+      {/* The bar holds up to eight controls plus the section nav. Keyboard
+          and screen reader users can step over it, as on the notes. */}
+      <a
+        href="#builder"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-chart-surface focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-chart-focus"
+      >
+        Skip to the builder
+      </a>
       {/* One 48px bar carries global actions AND section nav. Two stacked
           sticky rows would eat 100px of every screen forever. */}
-      <div className="sticky top-0 z-40 border-b border-chart-grid bg-[hsl(var(--page-bg)/0.92)] backdrop-blur">
+      {/* role="banner", not <header>: masthead.test.ts reads the first
+          <header> in this file as the masthead. */}
+      <div role="banner" className="sticky top-0 z-40 border-b border-chart-grid bg-[hsl(var(--page-bg)/0.92)] backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1 px-6 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0">
           {/* The brand mark, same file the browser tab uses. This used to be
               a three-bar tile built from the anchor tokens - a third mark,
@@ -1453,7 +1463,7 @@ const ChartsDemo = () => {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1600px] px-6 py-6 space-y-6">
+      <main id="builder" tabIndex={-1} className="mx-auto max-w-[1600px] px-6 py-6 space-y-6 outline-none">
         {/* Masthead. The title scrolls away, so it earns its space once.
 
             It was three same-weight paragraphs stacked 6px apart with the
@@ -1992,7 +2002,7 @@ const ChartsDemo = () => {
 
         {/* REFERENCE — collapsed footer: glossary + decision rationale. */}
 
-      </div>
+      </main>
 
       {/* The only place on the site that asks for anything. Keep it quiet and
           keep it last -- the tool has to earn the ask by working first. */}
