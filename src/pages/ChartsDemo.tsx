@@ -35,6 +35,7 @@ import type { UrlState } from "@/charts/urlState";
 import { buildPinPermutation, applyPinsToTheme } from "@/charts/entityPins";
 import { EntityPins } from "@/components/charts/EntityPins";
 import { toast } from "@/hooks/use-toast";
+import { SITE_NAME, useDocumentTitle } from "@/hooks/use-document-title";
 import { NextStageButton } from "@/components/charts/NextStageButton";
 import { OptimalOnlyBadge } from "@/components/charts/OptimalOnlyBadge";
 import { PaletteRuleExplainer } from "@/components/charts/PaletteRuleExplainer";
@@ -385,6 +386,7 @@ const ChartsDemo = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [theme, colorRev]
   );
+  useDocumentTitle(`${SITE_NAME} for Sane and Useful Color Strategies`);
   const [exportOpen, setExportOpen] = useState(false);
   const [tourAutoOpen, dismissTour] = useShouldAutoOpenTour();
   const [tourManualOpen, setTourManualOpen] = useState(false);
@@ -1372,9 +1374,27 @@ const ChartsDemo = () => {
   return (
     <div className="min-h-dvh bg-[hsl(var(--page-bg))] text-foreground">
       <VisionFilters />
+      {/* The bar holds up to eight controls plus the section nav. Keyboard
+          and screen reader users can step over it, as on the notes. */}
+      <a
+        href="#builder"
+        onClick={(e) => {
+          // ShareLink keeps the palette in location.hash; following the
+          // anchor would replace it and reset the builder. Move focus instead.
+          e.preventDefault();
+          const main = document.getElementById("builder");
+          main?.focus({ preventScroll: true });
+          main?.scrollIntoView({ block: "start" });
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-chart-surface focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-chart-focus"
+      >
+        Skip to the builder
+      </a>
       {/* One 48px bar carries global actions AND section nav. Two stacked
           sticky rows would eat 100px of every screen forever. */}
-      <div className="sticky top-0 z-40 border-b border-chart-grid bg-[hsl(var(--page-bg)/0.92)] backdrop-blur">
+      {/* role="banner" on a div, not a header element: masthead.test.ts
+          reads the first header element in this file as the masthead. */}
+      <div role="banner" className="sticky top-0 z-40 border-b border-chart-grid bg-[hsl(var(--page-bg)/0.92)] backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1 px-6 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0">
           {/* The brand mark, same file the browser tab uses. This used to be
               a three-bar tile built from the anchor tokens - a third mark,
@@ -1393,7 +1413,7 @@ const ChartsDemo = () => {
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <Link
               to="/blog/palette-contrast-benchmark"
-              className="tap-target hidden rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-chart-grid/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus sm:inline-block"
+              className="tap-target hidden rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-chart-grid/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus sm:inline-flex sm:items-center"
               title="The finding this tool exists to fix"
             >
               Why this exists
@@ -1451,7 +1471,7 @@ const ChartsDemo = () => {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1600px] px-6 py-6 space-y-6">
+      <main id="builder" tabIndex={-1} className="mx-auto max-w-[1600px] scroll-mt-20 px-6 py-6 space-y-6 outline-none">
         {/* Masthead. The title scrolls away, so it earns its space once.
 
             It was three same-weight paragraphs stacked 6px apart with the
@@ -1990,7 +2010,7 @@ const ChartsDemo = () => {
 
         {/* REFERENCE — collapsed footer: glossary + decision rationale. */}
 
-      </div>
+      </main>
 
       {/* The only place on the site that asks for anything. Keep it quiet and
           keep it last -- the tool has to earn the ask by working first. */}
@@ -2002,7 +2022,7 @@ const ChartsDemo = () => {
               href="https://github.com/socraticstatic"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-foreground underline underline-offset-2 hover:text-primary"
+              className="rounded-sm text-foreground underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               Micah Boswell
             </a>
@@ -2010,14 +2030,14 @@ const ChartsDemo = () => {
           <div className="flex flex-wrap items-center gap-4">
             {/* The repo is private, so a "Source" link here 404s for everyone
                 but the owner. Point at what a reader can actually open. */}
-            <Link to="/blog" className="hover:text-foreground">
+            <Link to="/blog" className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus">
               Notes
             </Link>
             <a
               href="https://www.npmjs.com/package/chart-color-system"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-foreground"
+              className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               npm
             </a>
@@ -2025,7 +2045,7 @@ const ChartsDemo = () => {
               href="https://github.com/sponsors/socraticstatic"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-foreground transition-colors hover:bg-chart-grid/30"
+              className="tap-target inline-flex items-center gap-1.5 rounded-md border border-chart-grid bg-chart-surface px-2.5 py-1 text-foreground transition-colors hover:bg-chart-grid/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               <Heart className="h-3.5 w-3.5 text-chart-negative-text" aria-hidden />
               Sponsor this project

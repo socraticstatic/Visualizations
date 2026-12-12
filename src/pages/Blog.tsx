@@ -1,12 +1,14 @@
 import { Link } from "react-router";
 import { BlogLayout, Prose } from "@/components/blog/BlogLayout";
 import { POSTS, formatPostDate } from "@/posts/registry";
+import { SITE_NAME, useDocumentTitle } from "@/hooks/use-document-title";
 
 /**
  * Notes index. One card per post, whole card is the target so it works the
  * same under a thumb as under a cursor.
  */
 export default function Blog() {
+  useDocumentTitle(`Notes · ${SITE_NAME}`);
   return (
     <BlogLayout>
       <Prose>

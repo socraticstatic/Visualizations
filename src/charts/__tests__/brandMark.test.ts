@@ -62,6 +62,12 @@ describe("the brand mark", () => {
     expect(page).toContain("brand/mark-96.png");
     // The hand-built three-bar tile that used to sit in the sticky bar.
     expect(page).not.toContain('background: "hsl(var(--chart-cat-anchor-1))"');
+
+    // The notes share the bar's mark. They kept the three-bar tile after the
+    // builder dropped it, so the logo changed between the two halves.
+    const blog = read("src/components/blog/BlogLayout.tsx");
+    expect(blog).toContain("brand/mark-96.png");
+    expect(blog).not.toContain('background: "hsl(var(--chart-cat-anchor-1))"');
   });
 
   it("is what the plugin promo draws", () => {

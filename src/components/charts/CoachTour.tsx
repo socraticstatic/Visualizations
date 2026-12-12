@@ -71,11 +71,45 @@ interface Props {
 export function CoachTour({ open, onClose }: Props) {
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [tipH, setTipH] = useState(200);
   const tipRef = useRef<HTMLDivElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  // The parent passes a fresh arrow each render. Reading it through a ref
+  // keeps the focus effect below from re-running (and pulling focus back to
+  // the tip) every time the builder re-renders under the tour.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   // Reset to step 0 each time the tour is opened.
   useEffect(() => {
     if (open) setStep(0);
+  }, [open]);
+
+  /**
+   * Keyboard: the tip takes focus when the tour opens, Escape closes it, and
+   * focus goes back to whatever had it before (the "Take the tour" button
+   * when it was opened by hand). Without this a keyboard user met a dialog
+   * they could not reach and could only leave by tabbing past the whole page.
+   */
+  useEffect(() => {
+    if (!open) return;
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    tipRef.current?.focus({ preventScroll: true });
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      const back = returnFocusRef.current;
+      if (back && back !== document.body && document.contains(back)) {
+        back.focus({ preventScroll: true });
+      }
+    };
   }, [open]);
 
   useLayoutEffect(() => {
@@ -96,6 +130,7 @@ export function CoachTour({ open, onClose }: Props) {
     function measure() {
       const el = target();
       setRect(el ? el.getBoundingClientRect() : null);
+      if (tipRef.current) setTipH(tipRef.current.offsetHeight);
     }
 
     /** Scrolling happens once per step, never in response to scrolling. */
@@ -137,14 +172,29 @@ export function CoachTour({ open, onClose }: Props) {
   const PAD = 8;
   const tip = STEPS[step];
 
-  const tipStyle: React.CSSProperties = rect
-    ? {
-        position: "fixed",
-        top: Math.min(rect.bottom + PAD, window.innerHeight - 220),
-        left: Math.max(16, Math.min(rect.left, window.innerWidth - 380)),
-        width: 360,
-      }
-    : { position: "fixed", top: 80, left: 24, width: 360 };
+  // 360px is the comfortable width; on a 360px-wide phone that was the whole
+  // viewport plus the 16px gutter, so the tip ran off the right edge.
+  const EDGE = 16;
+  const width = Math.min(360, window.innerWidth - EDGE * 2);
+  // Below the anchor when it fits, above it when it doesn't, and never off
+  // either edge. The old fixed 220px allowance pushed a tall tip (long body
+  // copy on a narrow screen) below the fold with its buttons out of reach.
+  let top = 80;
+  if (rect) {
+    const below = rect.bottom + PAD;
+    const above = rect.top - PAD - tipH;
+    const maxTop = window.innerHeight - tipH - EDGE;
+    top = below <= maxTop ? below : above >= EDGE ? above : maxTop;
+    top = Math.max(EDGE, top);
+  }
+  const tipStyle: React.CSSProperties = {
+    position: "fixed",
+    top,
+    left: rect
+      ? Math.max(EDGE, Math.min(rect.left, window.innerWidth - width - EDGE))
+      : Math.max(EDGE, Math.min(24, window.innerWidth - width - EDGE)),
+    width,
+  };
 
   const highlightStyle: React.CSSProperties | null = rect
     ? {
@@ -162,16 +212,21 @@ export function CoachTour({ open, onClose }: Props) {
     : null;
 
   return (
-    <div className="fixed inset-0 z-50" aria-live="polite">
+    // pointer-events-none on the layer: it covered the whole viewport and
+    // swallowed every click, so the control a step describes could not be
+    // tried while the tour was open. Only the tip (and the plain dim when
+    // there is no anchor) take pointer input now.
+    <div className="pointer-events-none fixed inset-0 z-50" aria-live="polite">
       {highlightStyle ? (
         <div style={highlightStyle} />
       ) : (
-        <div className="absolute inset-0 bg-background/60" onClick={onClose} />
+        <div className="pointer-events-auto absolute inset-0 bg-background/60" onClick={onClose} />
       )}
       <div
         ref={tipRef}
         style={tipStyle}
-        className="z-[70] panel shadow-2xl p-3 space-y-2"
+        tabIndex={-1}
+        className="pointer-events-auto z-[70] panel shadow-2xl p-3 space-y-2 outline-none"
         role="dialog"
         aria-label={tip.title}
       >
@@ -180,10 +235,10 @@ export function CoachTour({ open, onClose }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="tap-target text-[11px] text-chart-muted-text hover:text-foreground"
-            aria-label="Close tour"
+            className="tap-target inline-flex items-center justify-center rounded px-1 text-[11px] text-chart-muted-text hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
+            aria-label="Skip tour"
           >
-            Skip ✕
+            Skip <span aria-hidden="true">&nbsp;✕</span>
           </button>
         </div>
         <p className="text-[12px] text-foreground/85 leading-snug">{tip.body}</p>
@@ -196,14 +251,14 @@ export function CoachTour({ open, onClose }: Props) {
               type="button"
               onClick={prev}
               disabled={step === 0}
-              className="text-xs px-2 py-1 rounded border border-chart-grid bg-chart-bg text-foreground disabled:opacity-40"
+              className="tap-target inline-flex items-center justify-center text-xs px-3 py-1 rounded border border-chart-grid bg-chart-bg text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               Back
             </button>
             <button
               type="button"
               onClick={next}
-              className="text-xs px-3 py-1 rounded border border-chart-grid bg-chart-info-strong text-chart-bg font-medium hover:opacity-90"
+              className="tap-target inline-flex items-center justify-center text-xs px-3 py-1 rounded border border-chart-grid bg-chart-info-strong text-chart-bg font-medium hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus focus-visible:ring-offset-1"
             >
               {step === STEPS.length - 1 ? "Done" : "Next"}
             </button>

@@ -75,7 +75,7 @@ export function SectionNav({ onNavigate }: { onNavigate: (id: SectionId) => void
               onNavigate(id);
             }}
             className={[
-              "tap-target inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs transition-colors",
+              "tap-target inline-flex shrink-0 items-center rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-chart-focus",
               isActive
                 ? "border-chart-info-strong bg-chart-info-strong font-medium text-chart-bg"
                 : "border-chart-grid bg-chart-surface text-chart-muted-text hover:text-foreground",

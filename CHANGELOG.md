@@ -8,6 +8,21 @@ The version here is also exported from code as `PALETTE_VERSION`.
 
 ## [Unreleased]
 
+### Fixed
+- **The coach tour no longer blocks the page it describes.** Its full-viewport layer took every click, so the control a step pointed at could not be tried while the tour was open. The layer is now `pointer-events-none`; only the tip takes input. The tip takes focus when the tour opens, Escape closes it, and focus returns to what had it before. The tip fits a 360px phone (width is `min(360px, 100vw - 32px)`) and flips above its anchor rather than falling below the fold. Back, Next and Skip meet the 24px target floor (44px on touch), and Skip's accessible name now matches its visible label.
+- **Route changes are announced and titled.** Only a post set `document.title`; after a router link the builder, the notes index and the 404 kept the previous page's title in the tab, the history menu and the screen reader's page announcement. Every route now sets the same title the prerenderer writes (`src/hooks/use-document-title.ts`). On the reading pages a router link also scrolls to the top and moves focus to `<main>`, so keyboard and screen reader users start on the new page instead of on a link that left it. The first page load is left to the browser.
+- **Footer and post-navigation links have focus rings and tap targets.** The footer links on the builder and the notes, the "All notes" and "Open the builder" links at the end of a post, and the "Note not found" link had no visible focus state and 16px-tall hit areas.
+- **Smooth scrolling respects reduced motion.** `html { scroll-behavior: smooth }` applied to everyone, so the skip link and fragment links animated even with `prefers-reduced-motion: reduce`. It now sits inside `prefers-reduced-motion: no-preference`, matching the JS scroll calls.
+
+- **One brand mark on every page.** The notes' header still drew the old three-bar tile from the anchor tokens after the builder switched to the rendered mark, so the logo changed between the builder and the notes. The notes now use `brand/mark-96.png`, and `brandMark.test.ts` guards both bars. The builder's "Why this exists" link centers its label inside the 44px touch target like its neighbours.
+- **The export dialog behaves like a dialog.** It declared `aria-modal` but had no focus trap, no Escape and no focus restore, so Tab walked into the page behind the overlay. It now uses Radix Dialog, as the Reference drawer does. The format tabs follow the tab pattern (arrow keys, Home, End, one tab stop, a labelled tabpanel), "Copied" is announced, the controls meet the target-size floor and show a focus ring, and the dialog keeps a 16px margin on a phone.
+- **The builder has landmarks and a skip link.** The notes had a skip link, `<main>` and a banner; the builder had none of the three, so a keyboard user tabbed through up to eight bar controls and the section nav before reaching the masthead. It now has "Skip to the builder", a `<main id="builder">`, and the sticky bar is the page's banner (`role="banner"`; the first `<header>` stays the masthead that `masthead.test.ts` reads). The skip link moves focus without touching `location.hash`, which holds the shared palette state. The section nav pills show a focus ring, inset so the scrolling nav cannot clip it.
+
+### Added
+- `theme-color`
+- **An error state.** A render error anywhere in a route used to blank the whole page. `RouteErrorBoundary` now catches it and shows a short message with "Reload the page" and "Open the builder" (a full load, without a shared link's settings). It renders nothing until something fails, so prerendered pages hydrate unchanged, and it resets on the next route change. meta for light and dark, set to the page background, so mobile browser chrome matches the page.
+- **Charts have a text alternative.** Every ECharts instance on the site was an unlabelled canvas. The site's `EChart` wrapper now turns on ECharts' `aria` description (chart type, series names and sample values) unless an option sets `aria` itself, and gives the container `role="img"` so screen readers use it as the chart's name. The published `chart-color-system` package is unchanged.
+
 ## [0.8.1] - 2026-11-17
 
 ### Fixed

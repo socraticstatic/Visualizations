@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { BlogLayout, Prose } from "@/components/blog/BlogLayout";
 import { findPost, formatPostDate } from "@/posts/registry";
+import { SITE_NAME, useDocumentTitle } from "@/hooks/use-document-title";
 
 export default function BlogPost() {
   const { slug } = useParams();
@@ -13,14 +14,7 @@ export default function BlogPost() {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  useEffect(() => {
-    if (!post) return;
-    const previous = document.title;
-    document.title = `${post.title} · Micah's Chart System`;
-    return () => {
-      document.title = previous;
-    };
-  }, [post]);
+  useDocumentTitle(post ? `${post.title} · ${SITE_NAME}` : `Not found · ${SITE_NAME}`);
 
   if (!post) {
     return (
@@ -33,7 +27,7 @@ export default function BlogPost() {
             </p>
             <Link
               to="/blog"
-              className="mt-5 inline-block text-sm font-medium text-primary underline underline-offset-4"
+              className="mt-5 inline-block rounded text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
             >
               All notes
             </Link>
@@ -71,12 +65,15 @@ export default function BlogPost() {
 
       <Prose>
         <nav className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-chart-grid pt-5">
-          <Link to="/blog" className="text-sm font-medium text-primary underline underline-offset-4">
-            &larr; All notes
+          <Link
+            to="/blog"
+            className="tap-target inline-flex items-center rounded text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
+          >
+            <span aria-hidden>&larr;</span>&nbsp;All notes
           </Link>
           <Link
             to="/"
-            className="tap-target rounded-md border border-chart-grid bg-chart-surface px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-chart-grid/30"
+            className="tap-target inline-flex items-center rounded-md border border-chart-grid bg-chart-surface px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-chart-grid/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
           >
             Open the builder
           </Link>
