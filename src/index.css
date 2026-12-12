@@ -214,8 +214,13 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
-  html {
-    scroll-behavior: smooth;
+  /* Smooth in-page jumps only for readers who have not asked for less
+     motion. The JS scrolls already check the preference; this covers the
+     skip link, #fragment links and anything else the browser scrolls. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {

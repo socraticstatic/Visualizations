@@ -12,6 +12,10 @@ The version here is also exported from code as `PALETTE_VERSION`.
 - **The coach tour no longer blocks the page it describes.** Its full-viewport layer took every click, so the control a step pointed at could not be tried while the tour was open. The layer is now `pointer-events-none`; only the tip takes input. The tip takes focus when the tour opens, Escape closes it, and focus returns to what had it before. The tip fits a 360px phone (width is `min(360px, 100vw - 32px)`) and flips above its anchor rather than falling below the fold. Back, Next and Skip meet the 24px target floor (44px on touch), and Skip's accessible name now matches its visible label.
 - **Route changes are announced and titled.** Only a post set `document.title`; after a router link the builder, the notes index and the 404 kept the previous page's title in the tab, the history menu and the screen reader's page announcement. Every route now sets the same title the prerenderer writes (`src/hooks/use-document-title.ts`). On the reading pages a router link also scrolls to the top and moves focus to `<main>`, so keyboard and screen reader users start on the new page instead of on a link that left it. The first page load is left to the browser.
 - **Footer and post-navigation links have focus rings and tap targets.** The footer links on the builder and the notes, the "All notes" and "Open the builder" links at the end of a post, and the "Note not found" link had no visible focus state and 16px-tall hit areas.
+- **Smooth scrolling respects reduced motion.** `html { scroll-behavior: smooth }` applied to everyone, so the skip link and fragment links animated even with `prefers-reduced-motion: reduce`. It now sits inside `prefers-reduced-motion: no-preference`, matching the JS scroll calls.
+
+### Added
+- `theme-color` meta for light and dark, set to the page background, so mobile browser chrome matches the page.
 
 ## [0.8.1] - 2026-11-17
 
