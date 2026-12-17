@@ -477,7 +477,7 @@ export default function PaletteContrastBenchmark() {
         <H2>Why the background is the part I kept hitting</H2>
         <P>
           I did not arrive at this from color theory. Most of my work has been dashboards for
-          operations people: nuclear at Acumen, energy at CenterPoint Energy, networks at AT&amp;T.
+          operations people: nuclear at Acumen, energy at CenterPoint Energy, and telecom networks.
           The range those have to cover runs from a phone held in daylight to a wall-mounted display
           in a control room kept at low light.
         </P>

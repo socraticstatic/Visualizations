@@ -73,7 +73,7 @@ Past roughly six hues, no palette holds up. I have not found one that does, and 
 ## Why the background is the part I kept hitting
 
 I did not arrive at this from color theory. Most of my work has been dashboards for
-operations people: nuclear at Acumen, energy at CenterPoint Energy, networks at AT&T.
+operations people: nuclear at Acumen, energy at CenterPoint Energy, and telecom networks.
 The range those have to cover runs from a phone held in daylight to a wall-mounted
 display in a control room kept at low light.
 
