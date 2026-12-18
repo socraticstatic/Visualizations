@@ -48,7 +48,7 @@ export function DensityPreview({ theme }: Props) {
                 .join(" ");
               return (
                 <tr key={i} className="border-b border-chart-grid/40">
-                  <td className="py-1 pr-2 text-chart-axis">{i}</td>
+                  <td className="py-1 pr-2 text-chart-axis">{i + 1}</td>
                   <td className="py-1 pr-2">
                     <span className="inline-flex items-center gap-1">
                       <span

@@ -11,12 +11,17 @@ import {
   getChartTheme,
   type Theme,
 } from "@/charts/echartsTheme";
-import { THRESHOLDS, POSTURE, type Posture } from "@/charts/constraints";
+import { POSTURE, type Posture } from "@/charts/constraints";
 import { PALETTE_VERSION } from "@/charts/version";
 import { sequentialRamp, divergingRamp } from "@/charts/palette/ramps";
 import { CHART_KIND_LABEL, type ChartKind } from "@/charts/chartKinds";
 import { BEST_PRACTICE } from "@/charts/bestPractices";
 import { auditPalette, contrastRatio, simulateColor, type AuditReport, type VisionMode } from "@/charts/audit";
+import { FLOOR_PRESETS } from "chart-color-audit";
+
+// The floors every verdict on this page is judged against: chart-color-audit's
+// perceptual defaults, the same ones `npx chart-color-audit` uses.
+const ENGINE_FLOORS = FLOOR_PRESETS.perceptual;
 import { deltaE, fromCss, type ColorRecord } from "@/charts/palette/distance";
 import { exportComparisonReport } from "@/charts/exportReport";
 import { ExportPalette } from "@/components/charts/ExportPalette";
@@ -1525,7 +1530,7 @@ const ChartsDemo = () => {
             <dl className="hidden shrink-0 grid-cols-2 gap-x-8 gap-y-5 border-t border-chart-axis/40 pt-5 sm:grid lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
               {[
                 { term: "Contrast floor", detail: "≥ 3:1 on light and dark", note: "WCAG 2.2 SC 1.4.11" },
-                { term: "Colour vision", detail: "deutan · protan · tritan", note: "Machado 2009 matrices" },
+                { term: "Colour vision", detail: "deutan · protan · tritan", note: "Machado 2009 · Brettel 1997" },
                 { term: "Redundant encoding", detail: "dash · decal · marker", note: "paired 1:1 to each slot" },
                 { term: "Determinism", detail: "engine-independent", note: "byte-identical output" },
               ].map((item) => (
@@ -1820,7 +1825,7 @@ const ChartsDemo = () => {
             </LazyMount>
             {family === "categorical" && (
               <>
-                <ContrastReport theme={chartTheme} requestedN={n} />
+                <ContrastReport theme={chartTheme} requestedN={n} audit={audit} />
                 <SemanticRoleAudit theme={chartTheme} />
                 <LazyMount minHeight={220}>
                   <DensityPreview theme={chartTheme} />
@@ -2042,6 +2047,20 @@ const ChartsDemo = () => {
               npm
             </a>
             <a
+              href="https://github.com/socraticstatic/chart-color-audit"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
+            >
+              Audit engine
+            </a>
+            <a
+              href={`${import.meta.env.BASE_URL}mcp-docs.html`}
+              className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
+            >
+              MCP
+            </a>
+            <a
               href="https://github.com/sponsors/socraticstatic"
               target="_blank"
               rel="noopener noreferrer"
@@ -2237,7 +2256,7 @@ function PaletteSwatches({
             style={{ backgroundColor: c, color: theme.tokens.bg.hex }}
             title={c}
           >
-            {i}
+            {i + 1}
           </div>
         ))}
       </div>
@@ -2260,7 +2279,7 @@ function computeDiff(colors: ColorRecord[], vision: VisionMode) {
     deltaE: deltaE(c, sim[i]),
   }));
   const threshold =
-    vision === "achromatopsia" ? THRESHOLDS.minDeltaL * 100 : THRESHOLDS.minDeltaECvd;
+    vision === "achromatopsia" ? ENGINE_FLOORS.minDeltaEGray : ENGINE_FLOORS.minDeltaECvd;
   const collisions: Array<{ a: number; b: number; before: number; after: number }> = [];
   for (let i = 0; i < colors.length; i++) {
     for (let j = i + 1; j < colors.length; j++) {
@@ -2392,7 +2411,7 @@ function SeriesScorecard({
   const rows = useMemo(() => {
     const sim = colors.map((c) => simulateColor(c, vision));
     const cvdThreshold =
-      vision === "achromatopsia" ? THRESHOLDS.minDeltaL * 100 : THRESHOLDS.minDeltaECvd;
+      vision === "achromatopsia" ? ENGINE_FLOORS.minDeltaEGray : ENGINE_FLOORS.minDeltaECvd;
     return colors.map((c, i) => {
       let worstNormal = Infinity;
       let worstSim = Infinity;
@@ -2413,7 +2432,7 @@ function SeriesScorecard({
         contrastSimPass: cSim >= 3,
         deltaNormal: colors.length < 2 ? Infinity : worstNormal,
         deltaSim: colors.length < 2 ? Infinity : worstSim,
-        deltaNormalPass: colors.length < 2 || worstNormal >= THRESHOLDS.minDeltaENormal,
+        deltaNormalPass: colors.length < 2 || worstNormal >= ENGINE_FLOORS.minDeltaENormal,
         deltaSimPass: colors.length < 2 || worstSim >= cvdThreshold,
         cvdThreshold,
       };
@@ -2430,7 +2449,7 @@ function SeriesScorecard({
           Per-series readability — normal vs. {vision}
         </h3>
         <div className="text-[10px] text-chart-axis">
-          contrast ≥ 3:1 (WCAG 2.2 SC 1.4.11) · ΔE ≥ {THRESHOLDS.minDeltaENormal} normal /{" "}
+          contrast ≥ 3:1 (WCAG 2.2 SC 1.4.11) · ΔE ≥ {ENGINE_FLOORS.minDeltaENormal} normal /{" "}
           {rows[0] ? fmtThreshold(rows[0].cvdThreshold) : "—"} {vision}
         </div>
       </div>
@@ -2530,7 +2549,7 @@ function variantRows(colors: ColorRecord[], background: ColorRecord) {
       contrast,
       contrastPass: contrast >= 3,
       delta: colors.length < 2 ? Infinity : worst,
-      deltaPass: colors.length < 2 || worst >= THRESHOLDS.minDeltaENormal,
+      deltaPass: colors.length < 2 || worst >= ENGINE_FLOORS.minDeltaENormal,
     };
   });
 }
@@ -2604,7 +2623,7 @@ function VariantScorecard({ a, b }: { a: VariantInput; b: VariantInput }) {
           Per-series readability — Variant A vs. Variant B
         </h3>
         <div className="text-[10px] text-chart-axis">
-          contrast ≥ 3:1 (WCAG 2.2 SC 1.4.11) · ΔE ≥ {THRESHOLDS.minDeltaENormal}
+          contrast ≥ 3:1 (WCAG 2.2 SC 1.4.11) · ΔE ≥ {ENGINE_FLOORS.minDeltaENormal}
         </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -2640,7 +2659,7 @@ function DiffOverlayBadge({
     <div className="absolute top-2 right-2 max-w-[60%] rounded-md bg-chart-surface/95 border border-chart-negative px-2 py-1 text-[10px] text-chart-negative-text">
       <div className="font-medium">⚠ {collisions.length} unreadable pair{collisions.length === 1 ? "" : "s"} (ΔE &lt; {fmtThreshold(threshold)})</div>
       <div className="mt-0.5 text-chart-axis">
-        {collisions.slice(0, 3).map((c) => `#${c.a}↔#${c.b}`).join(" · ")}
+        {collisions.slice(0, 3).map((c) => `#${c.a + 1}↔#${c.b + 1}`).join(" · ")}
         {collisions.length > 3 && ` · +${collisions.length - 3}`}
       </div>
     </div>
@@ -2800,20 +2819,30 @@ function KpiTile({ theme }: { theme: ReturnType<typeof getChartTheme> }) {
 function ContrastReport({
   theme,
   requestedN,
+  audit,
 }: {
   theme: ReturnType<typeof getChartTheme>;
   requestedN: number;
+  audit: ReturnType<typeof auditPalette>;
 }) {
   const { solve, effectiveN, overflow } = theme;
-  const passNormal = solve.minPairDeltaE >= THRESHOLDS.minDeltaENormal;
-  const passCvd = solve.minCvdDeltaE >= THRESHOLDS.minDeltaECvd;
+  // The tiles read the same report as the verdict bar, so the two can't
+  // disagree. The solver's own minima use its looser internal targets.
+  const normalV = audit.perVision.find((v) => v.mode === "normal");
+  const cvdV = audit.perVision
+    .filter((v) => v.mode === "deutan" || v.mode === "protan" || v.mode === "tritan")
+    .reduce<(typeof audit.perVision)[number] | undefined>((a, b) => (!a || b.minDeltaE < a.minDeltaE ? b : a), undefined);
+  const minNormal = normalV?.minDeltaE ?? Infinity;
+  const minCvd = cvdV?.minDeltaE ?? Infinity;
+  const passNormal = normalV?.pass ?? true;
+  const passCvd = audit.perVision.filter((v) => v.mode === "deutan" || v.mode === "protan" || v.mode === "tritan").every((v) => v.pass);
   return (
     <div className="text-xs space-y-2">
       <div className="flex flex-wrap gap-3">
         {theme.colorHexes.map((c, i) => (
           <div key={i} className="flex items-center gap-2 px-2 py-1 rounded border border-chart-grid">
             <span className="w-4 h-4 rounded" style={{ backgroundColor: c }} />
-            <span className="text-chart-axis">slot {i}</span>
+            <span className="text-chart-axis">slot {i + 1}</span>
           </div>
         ))}
       </div>
@@ -2821,12 +2850,12 @@ function ContrastReport({
         <Metric label="Effective N" value={`${effectiveN}${overflow ? ` (+Other from ${requestedN})` : ""}`} />
         <Metric
           label="min ΔE (normal)"
-          value={solve.minPairDeltaE === Infinity ? "n/a" : solve.minPairDeltaE.toFixed(1)}
+          value={minNormal === Infinity ? "n/a" : minNormal.toFixed(1)}
           ok={passNormal}
         />
         <Metric
           label="min ΔE (worst CVD)"
-          value={solve.minCvdDeltaE === Infinity ? "n/a" : solve.minCvdDeltaE.toFixed(1)}
+          value={minCvd === Infinity ? "n/a" : minCvd.toFixed(1)}
           ok={passCvd}
         />
         <Metric

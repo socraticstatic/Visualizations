@@ -81,6 +81,7 @@ const pkg = {
     },
   },
   files: ["index.mjs", "index.cjs", "index.mjs.map", "index.cjs.map", "types", "LICENSE", "README.md"],
+  dependencies: { "chart-color-audit": appPkg.dependencies["chart-color-audit"] },
   peerDependencies: { culori: appPkg.dependencies.culori },
   engines: { node: ">=18" },
 };

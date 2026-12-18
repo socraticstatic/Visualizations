@@ -7,6 +7,8 @@ import path from "path";
  * builds the proprietary React app, this one must never pull it in.
  *
  * `culori` stays external so consumers dedupe it against their own copy.
+ * `chart-color-audit` stays external too: it gives every verdict, and a
+ * consumer should get its fixes without waiting for a chart-color-system release.
  */
 export default defineConfig({
   build: {
@@ -25,7 +27,7 @@ export default defineConfig({
       fileName: (format) => `index.${format === "es" ? "mjs" : "cjs"}`,
     },
     rollupOptions: {
-      external: ["culori"],
+      external: ["culori", "chart-color-audit"],
     },
   },
 });

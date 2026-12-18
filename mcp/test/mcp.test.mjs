@@ -45,7 +45,8 @@ test('solve_palette keeps the anchor in slot 1 and returns an audited, linkable 
   assert.equal(d.palette[0].hex, '#0057b8');
   assert.equal(d.palette[0].locked, true);
   assert.ok(d.min_pair_delta_e > 0);
-  assert.ok(['pass', 'warn', 'fail'].includes(d.audit.overall));
+  assert.ok(['pass', 'warn', 'fail'].includes(d.audit.verdict));
+  assert.equal(d.audit.engine, 'chart-color-audit');
   assert.match(d.app_url, /socraticstatic\.github\.io\/Visualizations/);
 });
 
@@ -55,10 +56,21 @@ test('solve_palette above the honest cap says so instead of pretending', async (
   assert.match(d.note, /6/);
 });
 
-test('audit_palette fails grays one unit apart (engine floor is OKLab ΔE 1.0)', async () => {
+test('audit_palette fails grays one unit apart (chart-color-audit floor is OKLab ΔE 2)', async () => {
   const d = parse(await call('audit_palette', { colors: ['#777777', '#787878', '#797979'], background: '#ffffff' }));
-  assert.equal(d.overall, 'fail');
-  assert.ok(d.per_vision.some((v) => v.pass === false));
+  assert.equal(d.verdict, 'fail');
+  assert.ok(d.perVision.some((v) => v.pass === false));
+});
+
+// The verdict that had to change: the old engine passed Tableau 10 under
+// deuteranopia against a 0.1 floor. Every surface now fails it.
+test('audit_palette fails Tableau 10 under deuteranopia, as chart-color-audit does', async () => {
+  const t10 = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC'];
+  const d = parse(await call('audit_palette', { colors: t10, background: '#ffffff' }));
+  assert.equal(d.verdict, 'fail');
+  const deutan = d.perVision.find((v) => v.mode === 'deutan');
+  assert.equal(deutan.pass, false);
+  assert.ok(deutan.minDeltaE < 1);
 });
 
 test('simulate_palette returns one row per vision mode', async () => {
@@ -84,6 +96,7 @@ test('a bad color is a tool error, not a crash', async () => {
 // measures "transparent" as solid black, 21:1, and passes it.
 test('audit_palette measures a transparent color as it renders, not as black', async () => {
   const out = parse(await call('audit_palette', { colors: ['transparent'], background: '#ffffff' }));
-  assert.equal(out.per_color[0].contrast_vs_background, 1);
-  assert.equal(out.bg_pass, false);
+  assert.equal(out.contrast[0].ratio, 1);
+  assert.equal(out.contrast[0].pass, false);
+  assert.equal(out.verdict, 'fail');
 });

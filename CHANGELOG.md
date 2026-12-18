@@ -8,6 +8,18 @@ The version here is also exported from code as `PALETTE_VERSION`.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-18
+
+### Changed
+- **One engine for every verdict.** Categorical verdicts on the site, in `chart-color-system` and in the hosted MCP's `audit_palette` now come from [chart-color-audit](https://github.com/socraticstatic/chart-color-audit) with its perceptual defaults (ΔE floor 2 under normal, deutan, protan and tritan; grayscale advisory). Before, this engine passed anything above ΔE 0.1 under colour-vision simulation, so Tableau 10 passed deuteranopia here (slots 3 and 5 are 0.66 apart) and failed it on `npx chart-color-audit`. They now agree, and `engineParity.test.ts` holds them together. Expect more `fail` verdicts: 18 configurations in the golden sweep moved from warn to fail, 2 from pass to fail, 3 from pass to warn. The solver's palettes are unchanged.
+- **Tritanopia uses Brettel 1997**, as chart-color-audit does, instead of the Machado matrix. The vision-preview filters on the page are still single matrices and remain an approximation for tritan.
+- **Every readout uses the verdict's floors.** The "min ΔE" tiles, the per-series scorecard, the difference overlay and the benchmark table each used the solver's internal 1.0 / 0.1 targets, so a tile could show green beside a failing verdict. The verdict bar's "worst CVD" no longer counts grayscale, which has its own row.
+- **The hosted MCP** (0.1.4) registers `audit_palette` from `chart-color-audit/mcp`, and `solve_palette` reports the same verdict.
+
+### Fixed
+- Hue names in Insight callouts were shifted about 20° in OKLCH, so a plain blue was called "purple"; dark red-oranges are now "brown". Slot chips are numbered from 1, like the callouts and the engine's findings.
+- The builder and the notes footers link to the audit engine and the MCP docs. The MCP docs and the page summary name Brettel for tritan and say where verdicts come from.
+
 ### Fixed
 - **The coach tour no longer blocks the page it describes.** Its full-viewport layer took every click, so the control a step pointed at could not be tried while the tour was open. The layer is now `pointer-events-none`; only the tip takes input. The tip takes focus when the tour opens, Escape closes it, and focus returns to what had it before. The tip fits a 360px phone (width is `min(360px, 100vw - 32px)`) and flips above its anchor rather than falling below the fold. Back, Next and Skip meet the 24px target floor (44px on touch), and Skip's accessible name now matches its visible label.
 - **Route changes are announced and titled.** Only a post set `document.title`; after a router link the builder, the notes index and the 404 kept the previous page's title in the tab, the history menu and the screen reader's page announcement. Every route now sets the same title the prerenderer writes (`src/hooks/use-document-title.ts`). On the reading pages a router link also scrolls to the top and moves focus to `<main>`, so keyboard and screen reader users start on the new page instead of on a link that left it. The first page load is left to the browser.

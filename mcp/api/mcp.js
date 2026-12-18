@@ -17,6 +17,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import { parse } from 'culori';
+import { audit as engineAudit } from 'chart-color-audit';
+import { registerAuditPalette, AUDIT_PALETTE_INSTRUCTIONS } from 'chart-color-audit/mcp';
 import {
   fromCss, solveCategorical, auditPalette, simulateColor, contrastRatio,
   sequentialRamp, divergingRamp, MAX_SLOTS, PALETTE_VERSION,
@@ -70,13 +72,6 @@ function solid(css, what = 'color') {
   return c;
 }
 
-// What a translucent mark looks like on an opaque background: source-over
-// compositing in sRGB, as browsers do by default.
-function over(c, bg) {
-  if (!isTranslucent(c)) return c;
-  const mix = (k) => c.rgb[k] * c.alpha + bg.rgb[k] * (1 - c.alpha);
-  return { ...fromCss(`color(srgb ${mix('r')} ${mix('g')} ${mix('b')})`), alpha: c.alpha };
-}
 const colors = (list, what) => list.map((s) => solid(s, what));
 const isDark = (bg) => bg.oklab.l < 0.5;
 const appUrl = (n, bg) => `${APP}#n=${n}&t=${isDark(bg) ? 'dark' : 'light'}&v=normal`;
@@ -91,19 +86,15 @@ function auditOut(palette, bg, ramp = false) {
   };
 }
 
-// The audit_palette tool's answer, exported so it can be tested without a
-// transport. Translucent colors are composited over the background first:
-// `hex` is the color as rendered and `alpha` is the opacity that was given.
-export function auditTool({ colors: list, background = '#ffffff', ramp = false }) {
-  const bg = solid(background, 'background');
-  const pal = list.map((s) => over(color(s, 'color'), bg));
+// A bare palette, judged by chart-color-audit: the engine behind audit_palette,
+// the npm package, the CLI and the GitHub Action. Perceptual mode, because an
+// assistant hands these colors on without the app's dash, decal and shape.
+function verdictFor(palette, bg) {
+  const r = engineAudit({ colors: palette.map((c) => c.hex), background: bg.hex });
   return {
-    ...auditOut(pal, bg, ramp),
-    per_color: pal.map((c, i) => ({
-      slot: i + 1, hex: c.hex, contrast_vs_background: r3(contrastRatio(c, bg)),
-      ...(isTranslucent(c) ? { alpha: r3(c.alpha), composited_over_background: true } : {}),
-    })),
-    background: bg.hex, engine_version: PALETTE_VERSION, app_url: appUrl(Math.min(pal.length, MAX_SLOTS), bg),
+    engine: 'chart-color-audit', mode: r.mode, verdict: r.verdict, failures: r.failures, warnings: r.warnings,
+    per_vision: r.perVision.map((v) => ({ mode: v.mode, min_delta_e: r3(v.minDeltaE), floor: v.floor, pass: v.pass })),
+    worst_contrast_vs_bg: r3(Math.min(...r.contrast.map((c) => c.ratio))),
   };
 }
 
@@ -115,7 +106,9 @@ function buildServer() {
         'The Chart Color System solves, audits and simulates chart color palettes: categorical palettes that stay distinguishable under normal vision and colorblindness (deuteranopia, protanopia, tritanopia, achromatopsia), with WCAG non-text contrast against the chart background. ' +
         'Use solve_palette when the user needs colors (pass brand colors as anchors; they are kept exactly, in slot order). Use audit_palette to judge colors they already have. Use simulate_palette to show what a colorblind reader sees. Use build_ramp for sequential or diverging scales. ' +
         `Numbers are OKLab distances and WCAG contrast ratios from engine ${PALETTE_VERSION}; report them and the relaxations honestly. The honest safe cap for categorical slots is ${HONEST_CAP}; above that, recommend a second encoding (shape, dash, position). ` +
-        'Every result carries app_url; offer it so the user can open the palette in the app.',
+        'Every result carries app_url; offer it so the user can open the palette in the app. ' +
+        'Every verdict here, from audit_palette and inside solve_palette, comes from chart-color-audit, the same engine as its npm package, CLI and GitHub Action. ' +
+        AUDIT_PALETTE_INSTRUCTIONS,
     },
   );
 
@@ -142,7 +135,7 @@ function buildServer() {
         min_cvd_delta_e: r3(r.minCvdDeltaE),
         worst_pair: r.worstPair.map((i) => i + 1),
         relaxations: r.relaxations,
-        audit: auditOut(r.palette, bg),
+        audit: verdictFor(r.palette, bg),
         note: n > HONEST_CAP
           ? `Above ${HONEST_CAP} slots the engine relaxes its lightness floor and some pairs may be distinguishable only by position; pair the color with a shape, dash or label encoding.`
           : undefined,
@@ -151,22 +144,12 @@ function buildServer() {
     } catch (e) { return fail(e.message); }
   });
 
-  server.registerTool('audit_palette', {
-    title: 'Audit a chart palette',
-    description: 'Audit existing chart colors for accessibility: pairwise OKLab separation under normal vision, deuteranopia, protanopia, tritanopia and achromatopsia, plus WCAG 2.2 non-text contrast (3:1) of every color against the chart background. A translucent color is composited over the background first and reported as rendered. Returns a pass / warn / fail verdict with the numbers behind it. Set ramp=true for sequential or diverging scales, whose steps are meant to be close.',
-    inputSchema: {
-      colors: z.array(z.string()).min(1).max(24).describe('Palette colors in slot order (CSS syntax)'),
-      background: z.string().default('#ffffff').describe('Chart background color'),
-      ramp: z.boolean().default(false).describe('true for a sequential or diverging scale (skips pairwise separation)'),
-    },
-    annotations: ro,
-  }, async (args) => {
-    try { return text(auditTool(args)); } catch (e) { return fail(e.message); }
-  });
+  // One definition of audit_palette everywhere: schema, wording and engine.
+  registerAuditPalette(server, { maxColors: 64 });
 
   server.registerTool('simulate_palette', {
     title: 'Simulate colorblind vision',
-    description: 'Show what each color looks like to readers with deuteranopia, protanopia, tritanopia or achromatopsia (published Machado 2009 matrices), so an assistant can describe or render the palette as a colorblind reader sees it.',
+    description: 'Show what each color looks like to readers with deuteranopia or protanopia (Machado 2009), tritanopia (Brettel 1997, as chart-color-audit simulates it) or no color at all (achromatopsia: grayscale, Rec. 709 luminance), so an assistant can describe or render the palette as a colorblind reader sees it.',
     inputSchema: {
       colors: z.array(z.string()).min(1).max(24).describe('Colors in slot order (CSS syntax)'),
       modes: z.array(z.enum(VISION_MODES)).optional().describe('Vision modes to simulate; default all'),
@@ -229,7 +212,7 @@ export default async function handler(req, res) {
     res.status(405).json({ jsonrpc: '2.0', error: { code: -32000, message: `This server is stateless: send JSON-RPC over POST. Docs: ${DOCS}` }, id: null });
     return;
   }
-  // The largest real call is 24 short color strings, well under 2 KB. zod 3
+  // The largest real call is 64 short color strings, a few KB. zod 3
   // walks every element of an array before .max() refuses it, so an oversized
   // list would cost memory before the schema said no. Refuse it here instead.
   const declared = Number(req.headers['content-length'] || 0);

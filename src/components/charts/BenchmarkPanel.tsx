@@ -52,7 +52,7 @@ export function BenchmarkPanel({ ours, background }: Props) {
           <thead className="text-chart-axis">
             <tr className="border-b border-chart-grid">
               <th className="py-1 pr-2">Palette</th>
-              <th className="py-1 pr-2">Swatches</th>
+              <th className="hidden py-1 pr-2 sm:table-cell">Swatches</th>
               <th className="py-1 pr-2">min ΔE</th>
               <th className="py-1 pr-2">worst CVD ΔE</th>
               <th className="py-1 pr-2">worst contrast</th>
@@ -60,7 +60,7 @@ export function BenchmarkPanel({ ours, background }: Props) {
             </tr>
             <tr className="text-[10px] text-chart-axis">
               <th></th>
-              <th></th>
+              <th className="hidden sm:table-cell"></th>
               <th>higher = more distinct</th>
               <th>worst of 3 simulations</th>
               <th>needs ≥ 3:1</th>
@@ -78,7 +78,9 @@ export function BenchmarkPanel({ ours, background }: Props) {
                     {r.name}
                     <div className="text-[10px] text-chart-axis">{r.source}</div>
                   </td>
-                  <td className="py-1 pr-2">
+                  {/* Hidden on a phone, where the table otherwise pushes the
+                      Verdict column off-screen; the palette name carries it. */}
+                  <td className="hidden py-1 pr-2 sm:table-cell">
                     {/* Wraps. A non-wrapping row of N 16px chips gave this cell
                         a ~216px min-content width at N=12, which the table
                         could not shrink past -- making this the one panel in

@@ -51,8 +51,9 @@ export default function BuilderSummary() {
             </li>
             <li>
               <strong className="text-foreground">Color-vision deficiency.</strong> Pairwise OKLab
-              ΔE separation under deuteranopia, protanopia, tritanopia, and achromatopsia, using
-              the published Machado (2009) simulation matrices.
+              ΔE separation under deuteranopia and protanopia (Machado 2009) and tritanopia
+              (Brettel 1997), judged by the open-source chart-color-audit engine, the same
+              verdict its command line gives.
             </li>
             <li>
               <strong className="text-foreground">Grayscale.</strong> Whether the palette survives

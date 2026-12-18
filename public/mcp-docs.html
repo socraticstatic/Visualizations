@@ -29,8 +29,8 @@
       "termsOfService": "https://github.com/socraticstatic/Visualizations/blob/main/LICENSE",
       "potentialAction": [
         { "@type": "Action", "name": "solve_palette", "description": "Return a categorical palette of n colors that keeps given brand anchors exactly in slot order, with worst-pair distances under normal and colorblind vision and a full audit against the chart background." },
-        { "@type": "Action", "name": "audit_palette", "description": "Pass, warn or fail for colors you already have: pairwise OKLab separation under normal vision, deuteranopia, protanopia, tritanopia and achromatopsia, plus WCAG 2.2 non-text contrast against the background." },
-        { "@type": "Action", "name": "simulate_palette", "description": "Each color as seen under each vision mode, using the published Machado (2009) matrices." },
+        { "@type": "Action", "name": "audit_palette", "description": "Pass, warn or fail for colors you already have, from the open-source chart-color-audit engine: pairwise OKLab separation under normal vision, deuteranopia, protanopia, tritanopia and grayscale, plus WCAG 2.2 non-text contrast against the background." },
+        { "@type": "Action", "name": "simulate_palette", "description": "Each color as seen under each vision mode, using Machado (2009) for deuteranopia and protanopia and Brettel (1997) for tritanopia." },
         { "@type": "Action", "name": "build_ramp", "description": "An evenly spaced perceptual scale, sequential or diverging, with a background-contrast audit." }
       ]
     },
@@ -101,14 +101,14 @@
     <thead><tr><th>Tool</th><th>What it returns</th></tr></thead>
     <tbody>
       <tr><td><code>solve_palette</code></td><td>A categorical palette of n colors with your anchors kept exactly in slot order, the worst pair distances under normal and colorblind vision, the engine's relaxation notes, a full audit against your background, and a link that opens it in the app. Says so plainly above six slots, the honest cap.</td></tr>
-      <tr><td><code>audit_palette</code></td><td>Pass, warn or fail for colors you already have: pairwise OKLab separation under normal vision, deuteranopia, protanopia, tritanopia and achromatopsia, plus WCAG 2.2 non-text contrast of every color against the background.</td></tr>
-      <tr><td><code>simulate_palette</code></td><td>Each color as seen under each vision mode (published Machado 2009 matrices), so the assistant can describe or render the palette as a colorblind reader sees it.</td></tr>
+      <tr><td><code>audit_palette</code></td><td>Pass, warn or fail for colors you already have, from the open-source chart-color-audit engine: pairwise OKLab separation under normal vision, deuteranopia, protanopia, tritanopia and grayscale, plus WCAG 2.2 non-text contrast of every color against the background.</td></tr>
+      <tr><td><code>simulate_palette</code></td><td>Each color as seen under each vision mode (Machado 2009 for red-green, Brettel 1997 for tritan), so the assistant can describe or render the palette as a colorblind reader sees it.</td></tr>
       <tr><td><code>build_ramp</code></td><td>An evenly spaced perceptual scale, sequential or diverging, with a background-contrast audit.</td></tr>
     </tbody>
   </table>
 
   <h2>The engine behind it</h2>
-  <p>The same code the app runs, published as <a href="https://www.npmjs.com/package/chart-color-system">chart-color-system</a> on npm. Every result reports the engine version. Distances are OKLab ΔE; contrast is WCAG 2.2.</p>
+  <p>The same code the app runs, published as <a href="https://www.npmjs.com/package/chart-color-system">chart-color-system</a> on npm. Its verdicts come from <a href="https://github.com/socraticstatic/chart-color-audit">chart-color-audit</a>, so <code>audit_palette</code> here, the builder and <code>npx chart-color-audit</code> give the same pass, warn or fail for the same colors. Every result reports the engine version. Distances are OKLab ΔE; contrast is WCAG 2.2.</p>
 
   <h2>Three things to ask</h2>
   <ul>

@@ -13,6 +13,7 @@ import { simulateRgb } from "./palette/cvd";
 import { converter, formatHex, type Oklab } from "culori";
 import { THRESHOLDS, CVD_SEVERITY } from "./constraints";
 import { pow as detPow, quantize } from "./palette/deterministic";
+import { audit as auditEngine, parseColor as engineParse, simulate as engineSimulate, type VisionMode as EngineVisionMode } from "chart-color-audit";
 
 /** Runtime list of vision modes — the single source for the VisionMode type
  *  and for validating untrusted input (e.g. the `v` URL parameter). */
@@ -52,7 +53,13 @@ export function simulateColor(c: ColorRecord, mode: VisionMode): ColorRecord {
 function simulate(c: ColorRecord, mode: VisionMode): ColorRecord {
   if (mode === "normal") return c;
   if (mode === "achromatopsia") return toGrayscale(c);
-  const rgb = simulateRgb(c.rgb, mode, CVD_SEVERITY);
+  // Tritanopia comes from chart-color-audit (Brettel, Viénot & Mollon 1997),
+  // the model its verdict uses; Machado's tritan matrix is an approximation by
+  // its own authors' account. Deutan and protan are the same Machado rows.
+  const rgb =
+    mode === "tritan"
+      ? engineSimulate(engineParse(c.hex)!, "tritan").rgb
+      : simulateRgb(c.rgb, mode, CVD_SEVERITY);
   const lab = toOklab({ mode: "rgb", ...rgb }) as Oklab;
   return {
     hex: formatHex({ mode: "rgb", ...rgb }) ?? c.hex,
@@ -142,6 +149,8 @@ export interface AuditReport {
   worstContrastVsBg: number;
   bgPass: boolean; // ≥ 3:1
   overall: "pass" | "warn" | "fail";
+  /** The engine that gave a categorical verdict, its mode, and its sentences. Absent for ramps. */
+  engine?: { name: "chart-color-audit"; mode: string; findings: string[]; warnings: string[] };
 }
 
 /**
@@ -169,6 +178,32 @@ export function auditPalette(
     );
   }
   palette = palette.map((c) => compositeOver(c, background));
+
+  // A categorical palette is judged by chart-color-audit with its defaults,
+  // so the verdict here is exactly what `npx chart-color-audit --colors ...
+  // --bg ...`, the GitHub Action and both MCP servers say for the same colors.
+  // That judges color alone. The app's dash, decal and marker encodings are
+  // what carry identity past six slots, and the panel says so; they do not
+  // lower the floor.
+  if (!isRamp && palette.length > 0) {
+    const r = auditEngine({
+      colors: palette.map((c) => c.hex),
+      background: background.hex,
+    });
+    const byMode = (m: VisionMode): EngineVisionMode => (m === "achromatopsia" ? "grayscale" : m);
+    const perVision: VisionResult[] = VISION_MODES.map((mode) => {
+      const v = r.perVision.find((x) => x.mode === byMode(mode))!;
+      return { mode, minDeltaE: v.minDeltaE, pass: v.pass, threshold: v.floor };
+    });
+    const worstContrast = Math.min(...r.contrast.map((c) => c.ratio));
+    return {
+      perVision,
+      worstContrastVsBg: worstContrast,
+      bgPass: r.contrast.every((c) => c.pass),
+      overall: r.verdict,
+      engine: { name: "chart-color-audit", mode: r.mode, findings: r.failures, warnings: r.warnings },
+    };
+  }
 
   const perVision: VisionResult[] = VISION_MODES.map((mode) => {
     const threshold =

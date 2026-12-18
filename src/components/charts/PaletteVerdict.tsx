@@ -65,7 +65,8 @@ export function PaletteVerdict({
 
   const normal = audit.perVision.find((v) => v.mode === "normal");
   const worstCvd = audit.perVision
-    .filter((v) => v.mode !== "normal")
+    // Grayscale is not a colour-vision deficiency; it has its own row below.
+    .filter((v) => v.mode !== "normal" && v.mode !== "achromatopsia")
     .reduce((a, b) => (a.minDeltaE <= b.minDeltaE ? a : b));
 
   const tone =
