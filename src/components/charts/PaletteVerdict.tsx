@@ -21,15 +21,16 @@ import { Term } from "./Term";
 /**
  * Translate a measured minimum pairwise ΔE into words a human can act on.
  *
- * JND in OKLab x100 is about 2. The configured pass floors sit far below that
- * on purpose, because past ~6 hues the dash / decal / shape encodings carry
- * identity rather than color. So the raw floor reads as nonsense ("≥ 0.1") and
- * the interpretation has to lead. Lifted from AuditSummaryCard.
+ * The same words as `npx chart-color-audit` (3.2). ΔE 2 in OKLab x100 is CSS
+ * Color 4's gamut-mapping JND, scaled from CIEDE2000; it was never measured
+ * on chart marks, so clearing it is "above the JND", not a promise that a
+ * reader tells two series apart. 10 is a design choice, not a published
+ * threshold. See chart-color-audit's docs/research/floors.md.
  */
 function deltaEWords(v: number): string {
   if (!Number.isFinite(v)) return "not applicable";
-  if (v >= 10) return "clearly distinct";
-  if (v >= 2) return "distinguishable";
+  if (v >= 10) return "well above the JND";
+  if (v >= 2) return "above the JND";
   return "patterns carry identity";
 }
 
