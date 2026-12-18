@@ -23,7 +23,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: "ΔE (Delta-E)",
     short: "Perceptual color distance.",
     detail:
-      "Roughly: how different two colors look to a human eye. We compute Euclidean distance in OKLab × 100, so values are intuitively comparable to ΔE2000. The solver maximizes the minimum pairwise ΔE; the configured pass floors in constraints.ts are deliberately minimal (1 normal, 0.1 CVD) because at high N the dash / decal / shape encodings, not color, carry identity.",
+      "Roughly: how different two colors look to a human eye. We compute Euclidean distance in OKLab × 100. That is not the same unit as CIELAB ΔE or ΔE2000: on near pairs, CIE76 runs about 1.5 to 3.8 times OKLab × 100, so numbers from other tools do not carry over. The verdict comes from chart-color-audit, which fails a pair below ΔE 2 under normal vision or a simulated color vision deficiency. ΔE 2 is CSS Color 4's gamut-mapping just-noticeable difference, not a threshold measured on chart marks, so clearing it does not promise that readers tell small marks apart. The solver maximizes the minimum pairwise ΔE.",
     source: "src/charts/palette/distance.ts",
   },
   {

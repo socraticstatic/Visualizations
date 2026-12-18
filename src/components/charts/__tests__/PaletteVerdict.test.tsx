@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { PaletteVerdict } from "../PaletteVerdict";
+import { deltaEWords, PaletteVerdict } from "../PaletteVerdict";
 import { auditPalette } from "@/charts/audit";
 import { fromCss } from "@/charts/palette/distance";
 
@@ -74,5 +74,16 @@ describe("PaletteVerdict", () => {
     // room for expansion there.
     render(<PaletteVerdict {...fixture()} label="A" dense />);
     expect(screen.queryByRole("button", { name: /detail/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("deltaEWords: the CLI's band words, from the engine's own bands", () => {
+  it("matches npx chart-color-audit 3.2 for every band", () => {
+    expect(deltaEWords(42.6, 2)).toBe("well above the JND");
+    expect(deltaEWords(2.4, 2)).toBe("above the JND");
+    expect(deltaEWords(1.5, 1)).toBe("patterns must carry identity");
+    expect(deltaEWords(1.5, 2)).toBe("below the floor");
+    expect(deltaEWords(0.5, 2)).toBe("COLLISION");
+    expect(deltaEWords(Infinity, 2)).toBe("not applicable");
   });
 });

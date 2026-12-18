@@ -16,21 +16,32 @@
  */
 import { useState } from "react";
 import type { AuditReport, VisionMode } from "@/charts/audit";
+import { bandFor, type Band } from "chart-color-audit";
 import { Term } from "./Term";
 
 /**
  * Translate a measured minimum pairwise ΔE into words a human can act on.
  *
- * JND in OKLab x100 is about 2. The configured pass floors sit far below that
- * on purpose, because past ~6 hues the dash / decal / shape encodings carry
- * identity rather than color. So the raw floor reads as nonsense ("≥ 0.1") and
- * the interpretation has to lead. Lifted from AuditSummaryCard.
+ * The band comes from chart-color-audit's own bandFor, against the floor this
+ * simulation was judged by, and the words are the CLI's (3.2 text report), so
+ * the site and `npx chart-color-audit` never describe the same number
+ * differently. ΔE 2 in OKLab x100 is CSS Color 4's gamut-mapping JND, scaled
+ * from CIEDE2000; it was never measured on chart marks, so clearing it is
+ * "above the JND", not a promise that a reader tells two series apart. 10 is
+ * a design choice, not a published threshold. See chart-color-audit's
+ * docs/research/floors.md.
  */
-function deltaEWords(v: number): string {
+const BAND_WORDS: Record<Band, string> = {
+  "clearly-distinct": "well above the JND",
+  distinguishable: "above the JND",
+  "patterns-carry-identity": "patterns must carry identity",
+  "below-floor": "below the floor",
+  collision: "COLLISION",
+};
+
+export function deltaEWords(v: number, floor: number): string {
   if (!Number.isFinite(v)) return "not applicable";
-  if (v >= 10) return "clearly distinct";
-  if (v >= 2) return "distinguishable";
-  return "patterns carry identity";
+  return BAND_WORDS[bandFor(v, floor)];
 }
 
 /** Kept verbatim from AccessibilityHarness so the wording does not drift. */
@@ -95,7 +106,7 @@ export function PaletteVerdict({
 
         <span data-testid="verdict-min-delta-e" className="tabular-nums text-chart-muted-text">
           <Term id="ΔE (Delta-E)">ΔE</Term> {num(normal?.minDeltaE ?? NaN)}
-          <span className="ml-1 opacity-70">{deltaEWords(normal?.minDeltaE ?? NaN)}</span>
+          <span className="ml-1 opacity-70">{deltaEWords(normal?.minDeltaE ?? NaN, normal?.threshold ?? 2)}</span>
           <span className="ml-1">· worst CVD {num(worstCvd.minDeltaE)}</span>
         </span>
 
