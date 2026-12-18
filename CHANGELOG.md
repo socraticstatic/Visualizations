@@ -8,6 +8,10 @@ The version here is also exported from code as `PALETTE_VERSION`.
 
 ## [Unreleased]
 
+### Hosted MCP 0.1.5
+- **`audit_palette` keeps its 0.1.3 field names.** 0.1.4 took the tool from chart-color-audit, which renamed `overall` to `verdict` and `per_vision` to `perVision` and made `background` required. The old names now come back as aliases of the new numbers (`overall`, `per_vision` with `achromatopsia` for grayscale, `bg_pass`, `worst_contrast_vs_bg`, `per_color`), `background` defaults to white again, and `ramp: true` audits the colors as a sequential ramp. A `deprecated` field names the new keys. Clients written for 0.1.3 keep working.
+- The Registry publish no longer runs the deleted `alpha.test.mjs` (#12).
+
 ## [0.9.0] - 2026-12-18
 
 ### Changed
