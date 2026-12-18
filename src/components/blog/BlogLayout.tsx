@@ -152,6 +152,20 @@ export function BlogLayout({ children }: { children: React.ReactNode }) {
               npm
             </a>
             <a
+              href="https://github.com/socraticstatic/chart-color-audit"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
+            >
+              Audit engine
+            </a>
+            <a
+              href={`${import.meta.env.BASE_URL}mcp-docs.html`}
+              className="tap-target inline-flex items-center rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chart-focus"
+            >
+              MCP
+            </a>
+            <a
               href="https://github.com/sponsors/socraticstatic"
               target="_blank"
               rel="noopener noreferrer"

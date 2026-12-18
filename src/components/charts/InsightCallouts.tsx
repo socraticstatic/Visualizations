@@ -8,23 +8,26 @@
  */
 import { useMemo } from "react";
 import type { ColorRecord } from "@/charts/palette/distance";
-import { deltaE, cvdDeltaE } from "@/charts/palette/distance";
-import { contrastRatio } from "@/charts/audit";
+import { deltaE } from "@/charts/palette/distance";
+import { contrastRatio, simulateColor } from "@/charts/audit";
+import { FLOOR_PRESETS } from "chart-color-audit";
 import { converter, type Oklch } from "culori";
 
 const toOklch = converter("oklch");
 
-function hueFamily(h: number): string {
-  // OKLCH hue is 0..360. Rough perceptual labels.
-  if (h >= 350 || h < 20) return "red";
-  if (h < 50) return "orange";
-  if (h < 80) return "yellow";
-  if (h < 160) return "green";
-  if (h < 200) return "teal";
-  if (h < 250) return "blue";
-  if (h < 290) return "purple";
-  if (h < 340) return "magenta";
-  return "red";
+function hueFamily(h: number, l: number): string {
+  // OKLCH hue is 0..360; pure sRGB red sits near 29, yellow 110, green 142,
+  // cyan 195, blue 264, magenta 328. The old bands were shifted about 20
+  // degrees, so a plain blue (#356aff, h 265) was called "purple".
+  if (l < 0.42 && h >= 15 && h < 75) return "brown";
+  if (h >= 350 || h < 40) return "red";
+  if (h < 75) return "orange";
+  if (h < 120) return "yellow";
+  if (h < 170) return "green";
+  if (h < 220) return "teal";
+  if (h < 280) return "blue";
+  if (h < 315) return "purple";
+  return "magenta";
 }
 
 interface Insight {
@@ -64,7 +67,7 @@ export function InsightCallouts({ colors, background }: Props) {
     }
 
     // Hue diversity
-    const families = new Set(chromas.filter((x) => x.c > 0.02).map((x) => hueFamily(x.h)));
+    const families = new Set(chromas.filter((x) => x.c > 0.02).map((x) => hueFamily(x.h, x.l)));
     if (families.size >= 1) {
       const list = Array.from(families).join(" · ");
       out.push({
@@ -78,14 +81,20 @@ export function InsightCallouts({ colors, background }: Props) {
       let worst = { d: Infinity, i: 0, j: 1 };
       for (let i = 0; i < colors.length; i++) {
         for (let j = i + 1; j < colors.length; j++) {
-          const d = cvdDeltaE(colors[i], colors[j]);
-          if (d < worst.d) worst = { d, i, j };
+          // Same simulation the verdict uses (Brettel for tritan), so this
+          // number matches the "worst CVD" readouts above it.
+          for (const m of ["deutan", "protan", "tritan"] as const) {
+            const d = deltaE(simulateColor(colors[i], m), simulateColor(colors[j], m));
+            if (d < worst.d) worst = { d, i, j };
+          }
         }
       }
       out.push({
-        tone: worst.d >= 10 ? "good" : "warn",
+        tone: worst.d >= FLOOR_PRESETS.perceptual.minDeltaECvd ? "good" : "warn",
         text: `Tightest CVD pair: slots ${worst.i + 1} & ${worst.j + 1} at ΔE ${worst.d.toFixed(1)}${
-          worst.d >= 10 ? " — above the safety floor." : " — color alone won't separate them for colorblind viewers; rely on dash/decal/shape."
+          worst.d >= FLOOR_PRESETS.perceptual.minDeltaECvd
+            ? ` — clears the ΔE ${FLOOR_PRESETS.perceptual.minDeltaECvd} floor.`
+            : " — color alone won't separate them for colorblind viewers; rely on dash/decal/shape."
         }`,
       });
 

@@ -15,7 +15,7 @@
  */
 import { fromCss, deltaE, type ColorRecord } from "./palette/distance";
 import { contrastRatio, simulateColor, type VisionMode } from "./audit";
-import { THRESHOLDS } from "./constraints";
+import { FLOOR_PRESETS } from "chart-color-audit";
 
 export interface Benchmark {
   id: string;
@@ -122,8 +122,11 @@ export function scoreColors(colors: ColorRecord[], background: ColorRecord): Omi
     worstCvdDeltaE: worstCvd === Infinity ? 0 : worstCvd,
     cvdMode,
     worstContrast: worstContrast === Infinity ? 0 : worstContrast,
-    passNormal: minDe >= THRESHOLDS.minDeltaENormal,
-    passCvd: worstCvd >= THRESHOLDS.minDeltaECvd,
+    // Judged against chart-color-audit's perceptual floors, the same ones the
+    // verdict bar and `npx chart-color-audit` use, so a published palette
+    // can't pass here and fail on the command line.
+    passNormal: minDe >= FLOOR_PRESETS.perceptual.minDeltaENormal,
+    passCvd: worstCvd >= FLOOR_PRESETS.perceptual.minDeltaECvd,
     passContrast: worstContrast >= 3,
   };
 }
