@@ -1,6 +1,6 @@
 {
   "name": "chart-color-mcp",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "type": "module",
   "description": "The Chart Color System as a read-only MCP server: solve, audit, simulate and ramp chart palettes with the same engine as socraticstatic.github.io/Visualizations. Its own Vercel project (chart-color-mcp).",
