@@ -17,7 +17,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import { parse } from 'culori';
-import { audit as engineAudit } from 'chart-color-audit';
+import { audit as engineAudit, contrastRatio as engineContrast, parseColor as engineParse } from 'chart-color-audit';
 import { registerAuditPalette, AUDIT_PALETTE_INSTRUCTIONS } from 'chart-color-audit/mcp';
 import {
   fromCss, solveCategorical, auditPalette, simulateColor, contrastRatio,
@@ -46,6 +46,78 @@ const text = (obj) => ({ content: [{ type: 'text', text: JSON.stringify(obj, nul
 const fail = (msg) => ({ isError: true, content: [{ type: 'text', text: msg }] });
 const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const r3 = (x) => (Number.isFinite(x) ? Math.round(x * 1000) / 1000 : x);
+
+// --- 0.1.3 compatibility for audit_palette ----------------------------------
+// 0.1.4 took audit_palette from chart-color-audit, which renamed its output
+// (overall -> verdict, per_vision -> perVision) and made background required.
+// These aliases redirect the old names to the new numbers so an existing
+// client keeps reading the same fields. They are deprecated: new clients
+// should read verdict and perVision.
+const LEGACY_MODE = { grayscale: 'achromatopsia' };
+export function legacyAudit(r) {
+  if (!r || typeof r !== 'object' || !Array.isArray(r.perVision)) return {};
+  // A 0.1.3 ramp=true call is now a sequential ramp audit: its steps stand in
+  // for per_vision and its colors for per_color, measured against the background.
+  const ramp = (!(r.colors?.length) && Array.isArray(r.ramps) && r.ramps[0]) || null;
+  const bg = ramp ? engineParse(r.background?.hex ?? r.background) : null;
+  const contrast = ramp
+    ? ramp.colors.map((c, index) => {
+        const ratio = engineContrast(engineParse(c.hex), bg);
+        return { index, hex: c.hex, ratio, pass: ratio >= (r.floors?.minContrast ?? 3) };
+      })
+    : Array.isArray(r.contrast) ? r.contrast : [];
+  const vision = ramp
+    ? ramp.steps.map((v) => ({ mode: v.mode, minDeltaE: v.minDeltaE, floor: r.floors?.minStepDeltaE, pass: v.pass }))
+    : r.perVision;
+  const worst = contrast.reduce((m, c) => Math.min(m, c.ratio), Infinity);
+  return {
+    overall: r.verdict,
+    per_vision: vision.map((v) => ({
+      mode: LEGACY_MODE[v.mode] ?? v.mode,
+      min_delta_e: r3(v.minDeltaE),
+      threshold: r3(v.floor),
+      pass: v.pass,
+    })),
+    bg_pass: contrast.every((c) => c.pass),
+    worst_contrast_vs_bg: Number.isFinite(worst) ? r3(worst) : null,
+    per_color: contrast.map((c) => ({ slot: c.index + 1, hex: c.hex, contrast_vs_background: r3(c.ratio) })),
+    deprecated: 'overall, per_vision, bg_pass, worst_contrast_vs_bg and per_color are 0.1.3 names kept for compatibility. Read verdict, perVision and contrast instead.',
+  };
+}
+
+function withLegacyAudit(server) {
+  return new Proxy(server, {
+    get(target, prop, receiver) {
+      if (prop !== 'registerTool') return Reflect.get(target, prop, receiver);
+      return (name, config, handler) => {
+        if (name !== 'audit_palette') return target.registerTool(name, config, handler);
+        const inputSchema = {
+          ...config.inputSchema,
+          // 0.1.3 defaulted the background to white and took ramp=true for
+          // a sequential scale. Both still work.
+          background: config.inputSchema.background.optional(),
+          ramp: z.boolean().optional().describe('Deprecated (0.1.3): true audits colors as a sequential ramp. Prefer sequential.'),
+        };
+        return target.registerTool(name, { ...config, inputSchema }, async (args, extra) => {
+          const { ramp, ...rest } = args;
+          const call = { ...rest, background: rest.background ?? '#ffffff' };
+          if (ramp && !call.sequential && Array.isArray(call.colors) && call.colors.length >= 2) {
+            call.sequential = call.colors;
+            call.colors = [];
+          }
+          const res = await handler(call, extra);
+          if (res?.isError || !res?.structuredContent) return res;
+          const structured = { ...res.structuredContent, ...legacyAudit(res.structuredContent) };
+          return {
+            ...res,
+            structuredContent: structured,
+            content: res.content.map((c, i) => (i === 0 && c.type === 'text' ? { ...c, text: JSON.stringify(structured, null, 2) } : c)),
+          };
+        });
+      };
+    },
+  });
+}
 
 function color(css, what = 'color') {
   let c;
@@ -145,7 +217,8 @@ function buildServer() {
   });
 
   // One definition of audit_palette everywhere: schema, wording and engine.
-  registerAuditPalette(server, { maxColors: 64 });
+  // Wrapped so clients written against 0.1.3 keep working: see legacyAudit.
+  registerAuditPalette(withLegacyAudit(server), { maxColors: 64 });
 
   server.registerTool('simulate_palette', {
     title: 'Simulate colorblind vision',

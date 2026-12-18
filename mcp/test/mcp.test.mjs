@@ -73,6 +73,34 @@ test('audit_palette fails Tableau 10 under deuteranopia, as chart-color-audit do
   assert.ok(deutan.minDeltaE < 1);
 });
 
+// 0.1.3 clients read overall / per_vision and could omit the background.
+// The old names redirect to the new numbers; nothing a client read went away.
+test('audit_palette keeps the 0.1.3 field names as aliases of the new ones', async () => {
+  const d = parse(await call('audit_palette', { colors: ['#4E79A7', '#F28E2B', '#E15759'] }));
+  assert.equal(d.verdict, 'fail');
+  assert.equal(d.overall, d.verdict);
+  assert.equal(d.per_vision.length, d.perVision.length);
+  for (const [i, v] of d.perVision.entries()) {
+    const old = d.per_vision[i];
+    assert.equal(old.pass, v.pass);
+    assert.equal(old.threshold, Math.round(v.floor * 1000) / 1000);
+    assert.equal(old.mode, v.mode === 'grayscale' ? 'achromatopsia' : v.mode);
+  }
+  assert.equal(d.bg_pass, false);
+  assert.equal(d.worst_contrast_vs_bg, 2.419);
+  assert.equal(d.per_color[1].slot, 2);
+  assert.match(d.deprecated, /verdict, perVision/);
+});
+
+test('audit_palette still takes the 0.1.3 ramp flag', async () => {
+  const d = parse(await call('audit_palette', { colors: ['#deebf7', '#9ecae1', '#3182bd', '#08519c'], background: '#ffffff', ramp: true }));
+  assert.equal(d.ramps[0].kind, 'sequential');
+  assert.equal(d.overall, d.verdict);
+  assert.equal(d.per_vision.length, 5);
+  assert.equal(d.per_color.length, 4);
+  assert.equal(d.bg_pass, false, 'the palest step is under 3:1 on white');
+});
+
 test('simulate_palette returns one row per vision mode', async () => {
   const d = parse(await call('simulate_palette', { colors: ['#0057b8', '#d62828'] }));
   assert.deepEqual(Object.keys(d.simulated).sort(), ['achromatopsia', 'deutan', 'normal', 'protan', 'tritan']);
