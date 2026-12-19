@@ -22,6 +22,11 @@ test('initialize identifies the chart color system', async () => {
   const r = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
   assert.equal(r.serverInfo.name, 'chart-color-system');
   assert.match(r.instructions, /colorblind/i);
+  // Only solve_palette returns app_url, and the link carries the slot count
+  // and theme, not the colors. Directory review checks that descriptions
+  // match behavior, so the instructions must not promise more.
+  assert.doesNotMatch(r.instructions, /every result carries app_url/i);
+  assert.match(r.instructions, /does not carry the solved colors/);
 });
 
 test('GET is refused politely with a pointer to the docs', async () => {

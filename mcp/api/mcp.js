@@ -178,7 +178,7 @@ function buildServer() {
         'The Chart Color System solves, audits and simulates chart color palettes: categorical palettes that stay distinguishable under normal vision and colorblindness (deuteranopia, protanopia, tritanopia, achromatopsia), with WCAG non-text contrast against the chart background. ' +
         'Use solve_palette when the user needs colors (pass brand colors as anchors; they are kept exactly, in slot order). Use audit_palette to judge colors they already have. Use simulate_palette to show what a colorblind reader sees. Use build_ramp for sequential or diverging scales. ' +
         `Numbers are OKLab distances and WCAG contrast ratios from engine ${PALETTE_VERSION}; report them and the relaxations honestly. The honest safe cap for categorical slots is ${HONEST_CAP}; above that, recommend a second encoding (shape, dash, position). ` +
-        'Every result carries app_url; offer it so the user can open the palette in the app. ' +
+        'solve_palette also returns app_url, which opens the Chart Color System builder at the same slot count and theme; the link does not carry the solved colors. ' +
         'Every verdict here, from audit_palette and inside solve_palette, comes from chart-color-audit, the same engine as its npm package, CLI and GitHub Action. ' +
         AUDIT_PALETTE_INSTRUCTIONS,
     },
@@ -186,7 +186,7 @@ function buildServer() {
 
   server.registerTool('solve_palette', {
     title: 'Solve a chart palette',
-    description: `Generate a categorical chart palette of n colors (1-${MAX_SLOTS}) that maximizes perceptual separation under normal vision and colorblindness, with the given brand colors locked as anchors in slot order. Returns the palette, the worst pair distances, the engine's relaxation notes, a full accessibility audit against the background, and a link to open it in the app. Honest cap is ${HONEST_CAP} slots; above that the result says so.`,
+    description: `Generate a categorical chart palette of n colors (1-${MAX_SLOTS}) that maximizes perceptual separation under normal vision and colorblindness, with the given brand colors locked as anchors in slot order. Returns the palette, the worst pair distances, the engine's relaxation notes, a full accessibility audit against the background, and app_url, a link that opens the builder at the same slot count and theme (it does not carry these colors). Honest cap is ${HONEST_CAP} slots; above that the result says so.`,
     inputSchema: {
       n: z.number().int().min(1).max(MAX_SLOTS).default(6).describe('Number of categorical slots'),
       anchors: z.array(z.string()).max(MAX_SLOTS).default([]).describe('Brand or required colors, kept exactly, in slot order (CSS syntax)'),
