@@ -100,7 +100,7 @@
   <table>
     <thead><tr><th>Tool</th><th>What it returns</th></tr></thead>
     <tbody>
-      <tr><td><code>solve_palette</code></td><td>A categorical palette of n colors with your anchors kept exactly in slot order, the worst pair distances under normal and colorblind vision, the engine's relaxation notes, a full audit against your background, and a link that opens it in the app. Says so plainly above six slots, the honest cap.</td></tr>
+      <tr><td><code>solve_palette</code></td><td>A categorical palette of n colors with your anchors kept exactly in slot order, the worst pair distances under normal and colorblind vision, the engine's relaxation notes, a full audit against your background, and a link that opens the builder at the same slot count and theme (the link does not carry the solved colors). Says so plainly above six slots, the honest cap.</td></tr>
       <tr><td><code>audit_palette</code></td><td>Pass, warn or fail for colors you already have, from the open-source chart-color-audit engine: pairwise OKLab separation under normal vision, deuteranopia, protanopia, tritanopia and grayscale, plus WCAG 2.2 non-text contrast of every color against the background.</td></tr>
       <tr><td><code>simulate_palette</code></td><td>Each color as seen under each vision mode (Machado 2009 for red-green, Brettel 1997 for tritan), so the assistant can describe or render the palette as a colorblind reader sees it.</td></tr>
       <tr><td><code>build_ramp</code></td><td>An evenly spaced perceptual scale, sequential or diverging, with a background-contrast audit.</td></tr>
@@ -118,7 +118,7 @@
   </ul>
 
   <h2>Privacy</h2>
-  <p>The server keeps no accounts and stores nothing from a conversation. Requests are processed and discarded.</p>
+  <p>The server keeps no accounts and stores nothing from a conversation. Requests are processed in memory and discarded. It runs on Vercel, which processes request metadata such as IP address and time under its own policy. Full policy: <a href="https://github.com/socraticstatic/chart-color-audit/blob/main/docs/privacy.md">privacy policy</a>.</p>
 
   <p class="back"><a href="./">← Chart Color System</a></p>
 </main>
