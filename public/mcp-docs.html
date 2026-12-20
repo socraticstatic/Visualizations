@@ -41,7 +41,7 @@
         {
           "@type": "Question",
           "name": "How do I connect the Chart Color System MCP server to Claude?",
-          "acceptedAnswer": { "@type": "Answer", "text": "In Claude: Settings, Connectors, add a custom connector, and paste https://chart-color-mcp.vercel.app/mcp. In Claude Code: claude mcp add --transport http chart-colors https://chart-color-mcp.vercel.app/mcp. The server is streamable HTTP, stateless, unauthenticated and read-only." }
+          "acceptedAnswer": { "@type": "Answer", "text": "In Claude: it is published in Claude's connector directory as Chart Color Audit (https://claude.ai/directory/connectors/chart-color-audit); open the listing and connect it. In Claude Code: claude mcp add --transport http chart-colors https://chart-color-mcp.vercel.app/mcp. The server is streamable HTTP, stateless, unauthenticated and read-only." }
         },
         {
           "@type": "Question",
@@ -94,7 +94,7 @@
 
   <h2>Endpoint</h2>
   <pre>https://chart-color-mcp.vercel.app/mcp</pre>
-  <p>Streamable HTTP, stateless: JSON-RPC 2.0 over <code>POST</code> with <code>Accept: application/json, text/event-stream</code>. No authentication, no accounts, read-only. In Claude: Settings, Connectors, add custom connector, paste the URL. In Claude Code: <code>claude mcp add --transport http chart-colors https://chart-color-mcp.vercel.app/mcp</code>.</p>
+  <p>Streamable HTTP, stateless: JSON-RPC 2.0 over <code>POST</code> with <code>Accept: application/json, text/event-stream</code>. No authentication, no accounts, read-only. In Claude: it is published in Claude's connector directory as <a href="https://claude.ai/directory/connectors/chart-color-audit">Chart Color Audit</a>; open the listing and connect it. In Claude Code: <code>claude mcp add --transport http chart-colors https://chart-color-mcp.vercel.app/mcp</code>.</p>
 
   <h2>Tools</h2>
   <table>
