@@ -44,7 +44,10 @@ const HONEST_CAP = 6;
 
 const text = (obj) => ({ content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }] });
 const fail = (msg) => ({ isError: true, content: [{ type: 'text', text: msg }] });
-const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const RO_HINTS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+// The directory reads annotations.title for its listing, not only the tool's
+// top-level title, so every tool carries its title in both places.
+const ro = (title) => ({ title, ...RO_HINTS });
 const r3 = (x) => (Number.isFinite(x) ? Math.round(x * 1000) / 1000 : x);
 
 // --- 0.1.3 compatibility for audit_palette ----------------------------------
@@ -98,7 +101,8 @@ function withLegacyAudit(server) {
           background: config.inputSchema.background.optional(),
           ramp: z.boolean().optional().describe('Deprecated (0.1.3): true audits colors as a sequential ramp. Prefer sequential.'),
         };
-        return target.registerTool(name, { ...config, inputSchema }, async (args, extra) => {
+        const annotations = { ...config.annotations, title: config.annotations?.title ?? config.title };
+        return target.registerTool(name, { ...config, inputSchema, annotations }, async (args, extra) => {
           const { ramp, ...rest } = args;
           const call = { ...rest, background: rest.background ?? '#ffffff' };
           if (ramp && !call.sequential && Array.isArray(call.colors) && call.colors.length >= 2) {
@@ -194,7 +198,7 @@ function buildServer() {
       grid: z.string().optional().describe('Gridline color; defaults to a light or dark gray to match the background'),
       posture: z.enum(['kpi', 'comparative', 'exploratory']).default('comparative').describe('kpi: few strong colors; comparative: balanced; exploratory: many muted'),
     },
-    annotations: ro,
+    annotations: ro('Solve a chart palette'),
   }, async ({ n, anchors, background, grid, posture }) => {
     try {
       const bg = solid(background, 'background');
@@ -227,7 +231,7 @@ function buildServer() {
       colors: z.array(z.string()).min(1).max(24).describe('Colors in slot order (CSS syntax)'),
       modes: z.array(z.enum(VISION_MODES)).optional().describe('Vision modes to simulate; default all'),
     },
-    annotations: ro,
+    annotations: ro('Simulate colorblind vision'),
   }, async ({ colors: list, modes }) => {
     try {
       const pal = colors(list, 'color');
@@ -249,7 +253,7 @@ function buildServer() {
       steps: z.number().int().min(3).max(24).default(7),
       background: z.string().default('#ffffff'),
     },
-    annotations: ro,
+    annotations: ro('Build a sequential or diverging ramp'),
   }, async ({ kind, start, end, mid, steps, background }) => {
     try {
       const bg = solid(background, 'background');
