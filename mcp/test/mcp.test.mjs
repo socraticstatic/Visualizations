@@ -40,6 +40,9 @@ test('tools/list: four read-only tools, annotated', async () => {
   assert.deepEqual(r.tools.map((t) => t.name).sort(), ['audit_palette', 'build_ramp', 'simulate_palette', 'solve_palette']);
   for (const t of r.tools) {
     assert.equal(t.annotations?.readOnlyHint, true, t.name);
+    // The directory flags a tool whose annotations carry no title.
+    assert.equal(t.annotations?.title, t.title, t.name);
+    assert.ok(t.title, t.name);
     assert.ok(t.description.length > 40, t.name);
   }
 });
