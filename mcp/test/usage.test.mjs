@@ -55,6 +55,13 @@ test('the handler answers before a slow hub does, and counts every tool it serve
   const before = process.env.VERCEL_ENV;
   const rows = [];
   let hubDone = false;
+  // Stands in for Vercel: whatever is not handed to waitUntil by the time the
+  // answer ends is lost when the function is paused.
+  const CONTEXT = Symbol.for('@vercel/request-context');
+  const contextBefore = globalThis[CONTEXT];
+  const kept = [];
+  let answered = false;
+  globalThis[CONTEXT] = { get: () => ({ waitUntil: (p) => kept.push({ p, answered }) }) };
   globalThis.fetch = async (url, init) => {
     if (!String(url).includes('/rest/v1/site_events')) return realFetch(url, init);
     rows.push(...JSON.parse(init.body));
@@ -67,6 +74,8 @@ test('the handler answers before a slow hub does, and counts every tool it serve
     const chunks = [];
     for await (const c of req) chunks.push(c);
     req.body = JSON.parse(Buffer.concat(chunks).toString());
+    answered = false;
+    res.on('finish', () => { answered = true; });
     res.status = (c) => { res.statusCode = c; return res; };
     res.json = (b) => res.end(JSON.stringify(b));
     await handler(req, res);
@@ -74,6 +83,7 @@ test('the handler answers before a slow hub does, and counts every tool it serve
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   t.after(() => {
     globalThis.fetch = realFetch;
+    if (contextBefore === undefined) delete globalThis[CONTEXT]; else globalThis[CONTEXT] = contextBefore;
     if (before === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = before;
     server.closeAllConnections(); server.close();
   });
@@ -90,4 +100,8 @@ test('the handler answers before a slow hub does, and counts every tool it serve
   assert.equal(answer.structuredContent.verdict, 'fail');
   assert.equal(hubDone, false, 'the answer waited for the hub');
   assert.deepEqual(rows, [{ site: SITE, name: 'audit_palette' }]);
+  const { p, answered: tooLate } = kept.at(-1);
+  assert.equal(tooLate, false, 'the count was handed over after the answer ended');
+  await p;
+  assert.equal(hubDone, true, 'waitUntil did not hold the function until the row was stored');
 });

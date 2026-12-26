@@ -17,7 +17,8 @@ export const COUNTED_TOOLS = ['solve_palette', 'audit_palette', 'simulate_palett
 // checking a deploy does not look like use.
 export const TEST_HEADER = 'x-chart-color-test';
 
-const TIMEOUT_MS = 1500;
+// Runs after the answer, so a cold database costs the caller nothing.
+const TIMEOUT_MS = 5000;
 
 export function usageRows(body) {
   const messages = Array.isArray(body) ? body : [body];

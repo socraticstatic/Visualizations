@@ -15,6 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { waitUntil } from '@vercel/functions';
 import { z } from 'zod';
 import { parse } from 'culori';
 import { audit as engineAudit, contrastRatio as engineContrast, parseColor as engineParse } from 'chart-color-audit';
@@ -299,13 +300,14 @@ export default async function handler(req, res) {
     res.status(413).json({ jsonrpc: '2.0', error: { code: -32600, message: `Request too large (${size} bytes; limit ${MAX_BODY_BYTES})` }, id: null });
     return;
   }
-  // Started before the answer, awaited after it: the caller never waits for
-  // the count, and the function stays alive until the count is sent.
-  const counted = countToolCalls(req);
+  // The caller never waits for the count. waitUntil is what keeps the function
+  // running until the count is stored: 0.1.9 awaited it after the answer
+  // instead, Vercel paused the function once the answer was sent, and no row
+  // arrived.
+  waitUntil(countToolCalls(req));
   const server = buildServer();
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on('close', () => { transport.close(); server.close(); });
   await server.connect(transport);
   await transport.handleRequest(req, res, req.body);
-  await counted;
 }
