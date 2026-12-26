@@ -6,6 +6,7 @@ The Chart Color System as a read-only MCP server: the same engine as the app (np
 - Claude connector directory: published as Chart Color Audit, https://claude.ai/directory/connectors/chart-color-audit (approved 2026-12-20). This endpoint is the listing's URL, so a deploy here changes the published connector.
 - Docs for humans and assistants: https://socraticstatic.github.io/Visualizations/mcp-docs.html (source: `public/mcp-docs.html`)
 - Tools: `solve_palette` (anchored, audited categorical palette), `audit_palette` (pass / warn / fail with the numbers), `simulate_palette` (deutan, protan, tritan, achromatopsia), `build_ramp` (sequential or diverging)
+- Usage: each tool call adds one anonymous row (tool name and time, never arguments) to the shared analytics hub, table `site_events`, site `chart-color-mcp`. Code: `lib/usage.js`. Production only, and the contract tests are excluded by header. If this changes, change the privacy policy in chart-color-audit `docs/privacy.md` and the Privacy section of `public/mcp-docs.html` first.
 - Engine version is reported in every result (`engine_version`); bump the `chart-color-system` dependency to ship a new engine.
 
 Deploy and verify:

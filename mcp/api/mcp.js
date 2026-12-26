@@ -23,6 +23,7 @@ import {
   fromCss, solveCategorical, auditPalette, simulateColor, contrastRatio,
   sequentialRamp, divergingRamp, MAX_SLOTS, PALETTE_VERSION,
 } from 'chart-color-system';
+import { countToolCalls } from '../lib/usage.js';
 
 // The package types declare VISION_MODES but its runtime barrel does not
 // export it (0.7.3); importing it is a cold-start crash. Same five modes.
@@ -298,9 +299,13 @@ export default async function handler(req, res) {
     res.status(413).json({ jsonrpc: '2.0', error: { code: -32600, message: `Request too large (${size} bytes; limit ${MAX_BODY_BYTES})` }, id: null });
     return;
   }
+  // Started before the answer, awaited after it: the caller never waits for
+  // the count, and the function stays alive until the count is sent.
+  const counted = countToolCalls(req);
   const server = buildServer();
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on('close', () => { transport.close(); server.close(); });
   await server.connect(transport);
   await transport.handleRequest(req, res, req.body);
+  await counted;
 }
